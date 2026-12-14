@@ -1,5 +1,9 @@
 """Isolated state. No production services, model calls or human decisions."""
 import hashlib
+import json
+import threading
+from urllib.error import HTTPError
+from urllib.request import Request,urlopen
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -11,6 +15,8 @@ import render
 import server
 import store as s
 import tracking
+import recheck
+import calibrate
 import tune
 import worker
 
@@ -224,10 +230,10 @@ class Lab(unittest.TestCase):
                 self.assertTrue(worker.draw())
             self.assertEqual([i.args[1] for i in call.call_args_list],['happy','crying','angry','loving','neutral'])
 
-    def test_continuous_repairs_while_other_jobs_wait(self):
+    def test_two_repairs_then_escalate_without_blocking_others(self):
         with s.db(True) as c:
             s.enqueue(c,'p0020','neutral','tune')
-        for v in range(3,9):
+        for v in range(3,5):
             i,_=self.fake(code='hair',v=v)
             with s.db(True) as c:
                 last,signals,human=tune.plan(c,'neutral')
@@ -239,6 +245,155 @@ class Lab(unittest.TestCase):
                 self.assertEqual({j['v'] for j in queued},{v+1})
                 self.assertEqual(next(j for j in queued if j['person']=='p0001')['previous'],i)
                 self.assertIsNone(tune.plan(c,'neutral'))
+        last_id,_=self.fake(code='hair',v=5)
+        with s.db() as c:
+            self.assertFalse(tune.plan(c,'neutral'))
+            case=recheck.listing(c)[0]
+            self.assertEqual((case['cause'],case['n'],case['tip']),('rounds',3,last_id))
+            self.assertEqual(c.execute("select count(*) from jobs where active and state='queued'").fetchone()[0],1)
+        self.assertEqual(len(recheck.detail(case['id'])['items']),3)
+
+    def test_uncertain_old_anchor_pick_is_a_real_gate(self):
+        a,sha=self.fake(code='uncertain')
+        other,other_sha=self.fake('p0002',code='uncertain')
+        ticket=server.state()['rechecks'][0]
+        self.assertEqual((ticket['cause'],ticket['n']),('uncertain',1))
+        t=ticket['id']
+        for i,h in [(other,other_sha),(a,'bad')]:
+            with self.assertRaises(ValueError):
+                recheck.decide(t,'pick',i,h)
+        with self.assertRaises(ValueError):
+            s.decide(a,sha,'pass')
+        recheck.decide(t,'pick',a,sha)
+        with self.assertRaises(ValueError):
+            recheck.decide(t,'pick',a,sha)
+        self.assertTrue(server.media(a,'pair'))
+        with s.db() as c:
+            self.assertEqual(s.get(c,a)['code'],'uncertain')
+            self.assertEqual(s.get(c,a)['state'],'accepted')
+            children=list(c.execute("select * from jobs where parent=?",(a,)))
+            self.assertEqual(len(children),15)
+            self.assertEqual(s.anchor(c,children[0])['sha'],sha)
+        with patch.object(agent,'ask',return_value=dict(diagnosis='先前把小幅色差当作改色',rule='轻微光照色差可接受，大幅改色仍应拦截')) as ask:
+            self.assertTrue(tune.advance())
+            self.assertEqual(len(ask.call_args.args[1]),2)
+        with s.db() as c:
+            self.assertIn('色差',server.bundle(c)['review_adjustments']['neutral'])
+            self.assertEqual(s.current(c,'neutral')['v'],3)
+            self.assertEqual(len(recheck.listing(c)),1)
+            self.assertEqual(recheck.log(c)[0]['choice'],a)
+
+    def test_previous_expression_can_win_and_no_redraw(self):
+        a,sha=self.fake()
+        s.decide(a,sha,'pass')
+        for v in range(1,4):
+            i,h=self.fake(kind='happy',code='symbol')
+            if v==1:
+                pick=(i,h)
+            if v<3:
+                with s.db(True) as c:
+                    old,rows,_=tune.plan(c,'happy')
+                    tune.install(c,old,rows,('smile '+str(v),'核对','修复'))
+        ticket=server.state()['rechecks'][0]
+        self.assertEqual(ticket['n'],3)
+        self.assertEqual(tracking.trace(i)['recheck'],ticket['id'])
+        recheck.decide(ticket['id'],'pick',*pick)
+        panel=tracking.dashboard()
+        self.assertEqual(panel['anchors'][0]['items']['happy']['id'],pick[0])
+        self.assertEqual(panel['holds'],[])
+        with s.db() as c:
+            self.assertFalse(tune.plan(c,'happy'))
+            self.assertEqual(c.execute("select count(*) from jobs where active and state='queued'").fetchone()[0],14)
+            self.assertEqual(s.get(c,pick[0])['evidence'],'细节')
+
+    def test_direction_updates_rules_before_requeue_then_starts_new_window(self):
+        self.fake(code='uncertain')
+        t=server.state()['rechecks'][0]['id']
+        with self.assertRaises(ValueError):
+            recheck.decide(t,'guide',direction=' ')
+        recheck.decide(t,'guide',direction='注意嘴角的破损')
+        with s.db() as c:
+            self.assertIsNone(tune.plan(c,'neutral'))
+        with patch.object(agent,'ask',return_value=dict(diagnosis='改查嘴部线条的连续性',rule='嘴角不可中断，但保留自然线条差异',
+              prompt=(s.T/'neutral-v4.txt').read_text(encoding='utf8'),criteria='注意嘴角轮廓线条的完整性',note='恢复线条')) as ask:
+            self.assertTrue(calibrate.advance())
+            self.assertIn('注意嘴角的破损',ask.call_args.args[0])
+        self.assertFalse(server.state()['rechecks'])
+        with s.db() as c:
+            self.assertEqual(s.current(c,'neutral')['v'],4)
+            self.assertEqual(c.execute("select cohort from jobs where state='queued'").fetchone()[0],'feedback')
+        i,_=self.fake(v=4,code='hair')
+        self.assertEqual(tracking.dashboard()['waiting']['neutral'],[i])
+        with s.db(True) as c:
+            c.execute("update jobs set state='vision',code=null where id=?",(i,))
+        with patch.object(agent,'review',return_value=[dict(code='uncertain',evidence='模糊',fix='核查')]) as call:
+            self.assertTrue(worker.review())
+            self.assertIn('嘴角',call.call_args.args[0][0]['rule']['rule'])
+        new=server.state()['rechecks'][0]
+        self.assertNotEqual(new['id'],t)
+        self.assertEqual(recheck.detail(new['id'])['last']['direction'],'注意嘴角的破损')
+        self.assertIn('嘴角',tracking.trace(i)['chain'][-1]['ruling'])
+
+    def test_recheck_cancelled_on_inherited_issue(self):
+        s.decide(*self.fake(),'pass')
+        i,h=self.fake(kind='happy',code='uncertain')
+        t=server.state()['rechecks'][0]['id']
+        self.fake(kind='crying',code='inherited')
+        self.assertFalse(server.state()['rechecks'])
+        with self.assertRaises(ValueError):
+            recheck.decide(t,'pick',i,h)
+
+    def test_recheck_http_guard_and_restart(self):
+        i,h=self.fake(code='uncertain')
+        s.init()
+        with server.ThreadingHTTPServer(('127.0.0.1',0),server.Handler) as http:
+            port=http.server_port
+            origin=f'http://127.0.0.1:{port}'
+            with patch.object(server,'PORT',port):
+                thread=threading.Thread(target=http.serve_forever,daemon=True)
+                thread.start()
+                try:
+                    with urlopen(origin+'/state',timeout=3) as r:
+                        tickets=json.load(r)['rechecks']
+                    self.assertEqual(len(tickets),1)
+                    ticket=tickets[0]['id']
+                    with urlopen(origin+'/recheck/'+str(ticket),timeout=3) as r:
+                        self.assertEqual(json.load(r)['items'][0]['sha'],h)
+                    body=json.dumps(dict(id=ticket,action='pick',choice=i,sha=h)).encode()
+                    def post(site):
+                        req=Request(origin+'/recheck',body,headers={'Origin':site,'Content-Type':'application/json'})
+                        with urlopen(req,timeout=3) as res:
+                            return json.load(res)
+                    with self.assertRaises(HTTPError) as wrong:
+                        post('https://example.invalid')
+                    self.assertEqual(wrong.exception.code,403)
+                    self.assertTrue(post(origin)['ok'])
+                    with self.assertRaises(HTTPError) as twice:
+                        post(origin)
+                    self.assertEqual(twice.exception.code,409)
+                    with urlopen(origin+'/rechecks',timeout=3) as r:
+                        self.assertEqual(json.load(r)[0]['choice'],i)
+                finally:
+                    http.shutdown()
+                    thread.join(2)
+        s.init()
+        self.assertEqual(len(tracking.dashboard()['anchors'][0]['items']),15)
+
+    def test_failed_calibration_keeps_direction_and_holds_only_one_group(self):
+        self.fake(code='uncertain')
+        t=server.state()['rechecks'][0]['id']
+        recheck.decide(t,'guide',direction='保留原有衣领')
+        with patch.object(agent,'ask',side_effect=TimeoutError),self.assertLogs(level='ERROR'):
+            self.assertTrue(tune.advance())
+        with s.db(True) as c:
+            self.assertTrue(c.execute('SELECT retry FROM tuning').fetchone()[0])
+            self.assertEqual(recheck.log(c)[0]['direction'],'保留原有衣领')
+            self.assertFalse(s.blocked(c,'neutral'))
+            self.assertIsNone(recheck.latest_rule(c,'neutral'))
+            s.enqueue(c,'p0002','neutral','tune')
+        with patch.object(render,'render',return_value={'key':'test','sha':'test'}) as call:
+            self.assertTrue(worker.draw())
+            self.assertEqual(call.call_args.args[0],'p0002')
 
     def test_validation_failure_retried_without_exposing_evidence(self):
         i,_=self.fake(code='tone')

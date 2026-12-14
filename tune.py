@@ -5,6 +5,7 @@ import re
 import time
 import agent
 import store as s
+import recheck
 from render import QA, read
 
 def plan(c,kind):
@@ -26,6 +27,8 @@ def editor_context(c,last):
     """Bounded cross-input memory. Validation diagnoses never enter the editor."""
     kind=last['kind']
     base=dict(last)
+    rule=recheck.latest_rule(c,kind)
+    base['calibration']=rule['rule'] if rule else ''
     base['past']=[dict(r) for r in c.execute("""SELECT j.v,j.code,j.evidence,v.note
         FROM jobs j JOIN versions v USING(kind,v)
         WHERE j.kind=? AND j.cohort!='check' AND j.state='failed' AND j.v<?
@@ -51,8 +54,13 @@ def rewrite(base,signals,human):
 先对照历史失败和已尝试的改法。若同一缺陷持续出现，改变诱发缺陷的动作指令或构图描述，不能只加一段“保持不变”。例如遇到眼镜消失，允许用简短条件句明确保留原有眼镜，删除强制闭眼、瞪眼或改变眼部的冲突指令，用可见面颊、眉和嘴表达情绪。眼泪反复盖在镜框前时可将清晰泪痕的起点限定在无遮挡的面颊，保留眼镜下缘。没有相应配饰的锚点不可新增。仅在相关问题存在时使用这些建议。对相近表情优先调整轮廓动作。锚点以原片特征为准，别把各个样本的缺陷堆成冗长清单。评审允许不改变识别度的合理Q版简化。note 写明本次变了什么，以及为什么换这种改法。""" + json.dumps(
         dict(target=s.LABELS[base['kind']],prompt=base['prompt'],criteria=base['criteria'],
              source='人审退回' if human else '机器拦截',signals=details,
-             past_failures=base.get('past',[]),human_notes=base.get('human',[])),ensure_ascii=False)
+             past_failures=base.get('past',[]),human_notes=base.get('human',[]),
+             人工校准优先保留=base.get('calibration','')),ensure_ascii=False)
     result=agent.ask(prompt,[],agent.obj(prompt=agent.STR,criteria=agent.STR,note=agent.STR))
+    return validated(base,result,human)
+
+
+def validated(base,result,human):
     new=result['prompt'].strip()
     if (not 35<=len(new.split())<=220 or new==base['prompt'] or
             new.count('{person}')!=base['prompt'].count('{person}') or
@@ -105,6 +113,9 @@ def expand(c,n):
 
 
 def advance():
+    import calibrate
+    if calibrate.advance():
+        return True
     now=int(time.time())
     with s.db(True) as c:
         info=dict(c.execute('SELECT k,val FROM info'))

@@ -1,4 +1,4 @@
-"""Export a local snapshot of machine-approved pairs, provenance and current templates."""
+"""Export eligible or human-approved pairs, provenance and current templates."""
 import csv
 from datetime import datetime
 import json
@@ -12,7 +12,7 @@ def export():
     folder=s.DATA/'snapshots'/datetime.now().strftime('%Y%m%d-%H%M%S')
     folder.mkdir(parents=True)
     with s.db() as c:
-        results=[*s.review_rows(c),*c.execute("SELECT * FROM jobs WHERE state='accepted' AND active AND code='ok'")]
+        results=[*s.review_rows(c),*(r for r in c.execute("SELECT * FROM jobs WHERE state='accepted' AND active") if s.approved(c,r))]
         config=server.bundle(c)
     (folder/'templates.json').write_text(json.dumps(config,ensure_ascii=False,indent=2),encoding='utf8')
     with (folder/'index.csv').open('w',encoding='utf-8-sig',newline='') as f:

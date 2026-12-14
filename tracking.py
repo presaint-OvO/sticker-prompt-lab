@@ -5,6 +5,7 @@ from functools import lru_cache
 from io import BytesIO
 from PIL import Image
 import store as s
+import recheck
 
 
 def compact(r):
@@ -53,6 +54,11 @@ def dashboard():
         tuning=[dict(r) for r in c.execute('SELECT * FROM tuning ORDER BY started')]
         for t in tuning:
             t['ids']=json.loads(t['ids'])
+            cal=c.execute("""SELECT action FROM rechecks WHERE kind=? AND applied IS NULL
+                AND action IN ('pick','guide') AND coalesce(choice,tip)=?""",
+                (t['kind'],t['ids'][0] if t['ids'] else None)).fetchone()
+            t['calibration']=cal[0] if cal else None
+        holds=recheck.listing(c)
         pending={k:[r['id'] for r in s.blocked(c,k)] for k in s.LABELS}
         pending={k:ids for k,ids in pending.items() if ids}
         anchors=[]
@@ -79,7 +85,7 @@ def dashboard():
     drawing=[r for r in work if r['state']=='drawing']
     reviewing=[r for r in work if r['state']=='reviewing']
     gpu_stages(drawing)
-    return dict(now=now,health=health,counts=totals,tuning=tuning,waiting=pending,
+    return dict(now=now,health=health,counts=totals,tuning=tuning,waiting=pending,holds=holds,
                 drawing=drawing,reviewing=reviewing,anchors=anchors,recent=recent,edits=spans,
                 errors=[r for r in work if r['has_error']],people=people,approved=approved,
                 rate=dict(start=last,images=n,expressions=expr))
@@ -93,7 +99,7 @@ def history():
             ORDER BY x.id LIMIT 1) AS next, (SELECT id FROM jobs x WHERE x.person=j.person
             AND x.kind=j.kind AND x.id>j.id AND (x.active OR x.code IS NOT NULL)
             ORDER BY x.id DESC LIMIT 1) AS latest FROM jobs j WHERE state IN ('failed','rejected')
-            OR (state='accepted' AND tag='inherited')
+            OR (state='accepted' AND tag IN ('inherited','override'))
             ORDER BY coalesce(decided,judged) DESC,id DESC"""):
             successor=s.get(c,r['next']) if r['next'] else None
             latest=s.get(c,r['latest']) if r['latest'] else None
@@ -117,14 +123,19 @@ def trace(i):
             data=compact(r)
             if r['kind']==target['kind']:
                 edit=c.execute("SELECT v FROM edits WHERE source=?",(r['id'],)).fetchone()
+                rule=c.execute('SELECT rule FROM rechecks WHERE id=?',(r['review_rule'],)).fetchone()
                 data.update(reason=r['reason'],tag=r['tag'],fix=r['fix'],evidence=r['evidence'],
+                            ruling=rule[0] if rule else None,sha=r['sha'],
                             revision=versions[(r['kind'],r['v'])],edit=edit[0] if edit else None,
                             edit_note=versions[(r['kind'],edit[0])]['note'] if edit else None)
                 chain.append(data)
             else:
                 siblings.append(data)
         current=s.current(c,target['kind'])
-        return dict(chain=chain,related=siblings,latest=current['v'],person=target['person'],kind=target['kind'])
+        case=c.execute("""SELECT id FROM rechecks WHERE person=? AND kind=? AND parent IS ?
+               AND action IS NULL""",(target['person'],target['kind'],target['parent'])).fetchone()
+        return dict(chain=chain,related=siblings,latest=current['v'],person=target['person'],kind=target['kind'],
+                    recheck=case[0] if case else None)
 
 
 @lru_cache(maxsize=192)

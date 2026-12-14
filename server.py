@@ -9,6 +9,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 import store as s
 import tune
 import tracking
+import recheck
 
 PORT=int(os.environ.get('LAB_PORT','8792'))
 TAGS=('tone','hair','clothes','age','accessory','prop','anatomy','edge','neutrality','emotion','symbol','inherited','other','')
@@ -28,6 +29,7 @@ def state():
         failures=[dict(r) for r in c.execute("""SELECT id,person,kind,v,code,evidence,fix,cohort FROM jobs
             WHERE state='failed' ORDER BY judged DESC LIMIT 80""")]
         return dict(**s.summary(c),queue=queue,counts=counts,errors=errors,labels=s.LABELS,
+                    rechecks=recheck.listing(c),
                     history=history,failures=failures,people=c.execute('SELECT count(distinct person) FROM jobs').fetchone()[0])
 
 
@@ -37,6 +39,7 @@ def bundle(c):
                 emotions={k:dict(label=s.LABELS[k],prompt=v['prompt']) for k,v in versions.items() if k!='neutral'},
                 anchor_review=(s.T/'anchor-review.md').read_text(encoding='utf8'),
                 expression_review=(s.T/'expression-review.md').read_text(encoding='utf8'),
+                review_adjustments={k:r['rule'] for k in s.LABELS if (r:=recheck.latest_rule(c,k))},
                 versions=versions,metrics=s.summary(c)['stats'])
 
 
@@ -64,7 +67,8 @@ def pair(row,source,result):
 def media(i,part):
     with s.db() as c:
         r=s.get(c,i)
-        if not r or r['state'] not in ('ready','accepted','rejected') or r['code']!='ok' or not r['active']:
+        if not r or not r['active'] or not (s.approved(c,r) or
+                (r['state'] in ('ready','rejected') and r['code']=='ok')):
             raise ValueError('不可查看')
         s.verify(r)
         a=s.anchor(c,r) or r
@@ -111,13 +115,16 @@ class Handler(BaseHTTPRequestHandler):
                 if body.get('tag','') not in TAGS:
                     raise ValueError('分类错误')
                 s.decide(int(body['id']),body['sha'],body['action'],body.get('reason',''),body.get('tag',''))
+            elif route=='/recheck':
+                recheck.decide(int(body['id']),body['action'],body.get('choice'),body.get('sha'),
+                               body.get('direction',''))
             elif route=='/expand':
                 with s.db(True) as c:
                     return self.reply({'added':tune.expand(c,12)})
             else:
                 return self.reply({},status=404)
             return self.reply({'ok':True})
-        if route in ('/','/app.js','/app.css','/activity.js','/activity.css'):
+        if route in ('/','/app.js','/app.css','/activity.js','/activity.css','/recheck.js','/recheck.css'):
             name=route[1:] or 'index.html'
             mime={'html':'text/html','css':'text/css','js':'text/javascript'}[name.split('.')[-1]]
             return self.reply((s.ROOT/'web'/name).read_bytes(),mime+'; charset=utf-8')
@@ -125,6 +132,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(tracking.dashboard())
         if route=='/history':
             return self.reply(tracking.history())
+        if route=='/rechecks':
+            with s.db() as c:
+                return self.reply(recheck.log(c))
+        if m:=re.fullmatch(r'/recheck/(\d+)',route):
+            return self.reply(recheck.detail(int(m[1])))
         trace=re.fullmatch(r'/trace/(\d+)(?:/(input|anchor|result|thumb))?',route)
         if trace:
             idx,part=trace.groups()

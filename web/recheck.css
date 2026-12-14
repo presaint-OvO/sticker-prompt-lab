@@ -1,0 +1,29 @@
+.rcInvite{background:#fff4df;padding:11px 16px;border-radius:11px;color:#855313;justify-content:flex-start;display:flex;font-weight:600;margin:12px 0;font-size:13px}
+#rcCount{background:#fff0d2;color:#86541a}
+.rcTools .pager svg{flex-shrink:0}
+.rcHead,.rcTools,.rcActions,.takehead,.take label span{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rcHead{flex-wrap:wrap}.rcHead a{white-space:nowrap}.rcIntro{font-size:13px;margin:8px 0 16px}
+.rcTools{margin:16px 0;flex-wrap:wrap}.rcTools select{font:inherit;border:1px solid var(--line);border-radius:10px;background:white;padding:10px 12px;color:var(--ink);min-width:0}
+#rcGroup{font-weight:600;flex:1}.rcTools .pager button{font-size:21px}
+.rcLayout{display:grid;grid-template-columns:235px minmax(0,1fr);gap:16px;align-items:start}
+.refs,.take,.rcBar{background:#fff;border:1px solid var(--line);border-radius:15px;padding:15px;min-width:0}
+.refs{position:sticky;top:10px}.refs h2{font-size:17px}.refs p,.take p{font-size:13px;line-height:1.62;overflow-wrap:anywhere}
+.refs figcaption{font-size:12px;color:var(--muted);text-align:center;margin:7px 0 3px}
+.refs .inspect{height:clamp(125px,23vh,212px)}.rcHelp,.rcLast{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.rcLast{color:var(--main)}
+.takes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.take{display:flex;flex-direction:column;align-items:stretch;transition:border-color .12s}
+.take:hover{border-color:#86b2a3}.take.chosen{border-color:var(--main);box-shadow:inset 0 0 0 1px var(--main)}
+.take label{cursor:pointer;display:block}.take label span{justify-content:flex-start;font-size:15px}
+.take label small{margin-left:auto}.take input{accent-color:var(--main);width:17px;height:17px;margin:0}
+.take img{width:100%;aspect-ratio:1;object-fit:contain;display:block;margin:6px auto;max-height:275px}
+.takehead{margin:4px 0 8px}.take p{color:#425650;white-space:pre-wrap}.take p.reason{color:var(--warm);margin-bottom:6px}
+.take>a{justify-content:flex-start;font-size:12px;margin-top:auto;padding-top:9px}.take details{font-size:12px;margin-top:8px}
+.rcBar{position:sticky;bottom:12px;margin-top:16px;box-shadow:0 4px 25px #163c3420;z-index:2;border-color:#cdded8}
+.rcActions span{color:var(--muted);font-size:13px;margin-right:auto}
+#rcSubmit{background:var(--main);color:white;border-color:var(--main)}
+#rcForm textarea{margin:8px 0}#rcForm{display:block}
+.lesson{display:grid;grid-template-columns:110px minmax(0,1fr);align-items:start;gap:18px;font-size:13px}.lesson img{width:100%}.calibrated{padding:12px;background:var(--mint);color:var(--main);border-radius:10px}
+@media(max-width:1080px){.rcLayout{grid-template-columns:185px minmax(0,1fr)}.takes{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{gap:12px}nav{gap:13px;font-size:13px}}
+@media(max-width:840px){.rcLayout{display:block}.refs{position:static;margin-bottom:12px}.refpair{display:flex;justify-content:center}.refpair figure{width:50%}.refs .inspect{height:min(36vw,190px)}.rcHelp{display:none}.rcTools .pager{margin-left:auto}.rcHead h1{font-size:22px}.rcTools select{padding:9px;font-size:13px}.rcHead .action{font-size:12px;padding:0 10px}.rcActions{flex-wrap:wrap;gap:7px}.rcActions span{width:100%;font-size:12px}.rcActions .action{flex:1;white-space:nowrap;padding:0 8px;font-size:13px}.rcBar{bottom:5px;padding:11px}.lesson{display:block}.lesson img{width:82px}.takes{gap:9px}.take{padding:10px}.take p{font-size:12px}.take .flag,.take button,.take small{font-size:11px}.takehead{gap:3px}.take label span{gap:4px}.take img{max-height:220px}.rcIntro{font-size:12px}.bar{gap:3px}nav{gap:13px;overflow-x:auto;justify-content:space-between}}
+@media(max-width:540px){#rcGroup{order:3;flex-basis:100%}.refs{padding:10px}.refs>p:first-of-type{font-size:12px;display:inline;margin-left:8px}.refs h2{display:inline;font-size:15px}.takehead button{white-space:nowrap}nav{font-size:12px;gap:11px}nav button{gap:3px}.rcTools{gap:7px}#rcStatus{line-height:1.2}}
+@media(max-width:365px){.takes{grid-template-columns:1fr}.take p{font-size:13px}}

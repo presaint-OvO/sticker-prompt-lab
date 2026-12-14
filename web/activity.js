@@ -4,6 +4,7 @@ const statusNames={queued:'排队中',drawing:'生成中',vision:'等待机审',
 function statusOf(r){
  if(!r)return '待修订'
  if(!r.active&&r.state==='accepted')return '锚点停用'
+ if(r.state==='accepted'&&r.code!=='ok')return '复核放行'
  if(r.retry>live?.now)return '等待重试'
  return statusNames[r.state]||r.state
 }
@@ -21,9 +22,11 @@ function figureOf(r,title,part='result'){
 }
 function changePage(to){
  const match=to.match(/^trace\/(\d+)$/)
- page=match?'trace':['live','issues','stats','library'].includes(to)?to:'review'
+ const check=to.match(/^recheck(?:\/(\d+))?$/)
+ page=match?'trace':check?'recheck':['live','issues','stats','library','lessons'].includes(to)?to:'review'
+ if(check)openCheck(Number(check[1]||0))
  selected=match?Number(match[1]):0
- tab('[data-page]',$('[data-page="'+(match?'issues':page)+'"]'))
+ tab('[data-page]',$('[data-page="'+(match?'issues':page==='lessons'?'recheck':page)+'"]'))
  $$('main>section').forEach(n=>n.hidden=n.id!==page)
  traceStamp='';lastHistory='';compareTo=0
  if(data){paint();loadActivity()}
@@ -47,6 +50,7 @@ function drawLive(){
  $('#health').textContent=suspended
  $('.status').classList.toggle('off',idle||!!retry)
  const current=d.drawing[0]
+ const held=d.holds||[],pendingChecks=held.filter(h=>!h.action).length
  const lines=[current?nameOf(current)+' · '+current.step:'',d.reviewing.length?'机审 '+d.reviewing.length+' 张':'',edits.length?'调词 '+edits.map(label).join('、'):''].filter(Boolean)
  $('#brief').innerHTML='<span class="dot"></span><span>'+(idle?'后台暂未连接':lines.join('　·　')||'等待新任务')+'</span><b>查看进度 ›</b>'
  if(page!=='live')return
@@ -59,7 +63,8 @@ function drawLive(){
  const lane=(title,rows,empty)=>'<article><h3>'+title+' <small>'+rows.length+'</small></h3>'+(rows.join('')||'<p>'+empty+'</p>')+'</article>'
  const tuneRows=d.tuning.map(t=>{
   const target=t.ids[0]||d.waiting[t.kind]?.[0]
-  const inner='<div><strong>'+esc(label(t))+' v'+t.v+' → v'+(t.v+1)+'</strong><p>'+(t.error?'修订重试 · '+esc(t.error):t.ids.length?'综合 '+t.ids.length+' 条反馈':'独立验证重试')+'</p></div><time>'+dur(t.error?t.retry-d.now:d.now-t.started)+'</time>'
+  const change=t.calibration==='pick'?' · 复盘误拒':(t.calibration?' · 校准并改词':'')+' v'+t.v+' → v'+(t.v+1)
+  const inner='<div><strong>'+esc(label(t))+change+'</strong><p>'+(t.error?'修订重试 · '+esc(t.error):t.ids.length?'综合 '+t.ids.length+' 条反馈':'独立验证重试')+'</p></div><time>'+dur(t.error?t.retry-d.now:d.now-t.started)+'</time>'
   return target?openLink({id:target},inner,'job'):'<div class="job">'+inner+'</div>'
  })
  for(const [k,ids] of Object.entries(d.waiting)){
@@ -67,10 +72,12 @@ function drawLive(){
  }
  $('#lanes').innerHTML=lane('图像生成',d.drawing.map(r=>row(r,r.step+(r.position?' · GPU 队列第 '+r.position+' 位':''),r.began)),'暂无生成任务')+
  lane('视觉评审',d.reviewing.map(r=>row(r,'对比'+(r.parent?'原图、锚点和表情':'原图和锚点'),r.seen)),'暂无机审任务')+lane('共享提示词修订',tuneRows,'暂无待修订项')
- $('#alerts').innerHTML=d.errors.map(r=>openLink(r,nameOf(r)+' · '+dur(r.retry-d.now)+' 后自动重试','job')).join('')
+ $('#alerts').innerHTML=(pendingChecks?'<a class="back" href="#recheck">'+pendingChecks+' 组已暂停重绘，等待人工复核 ›</a>':'')+d.errors.map(r=>openLink(r,nameOf(r)+' · '+dur(r.retry-d.now)+' 后自动重试','job')).join('')
  $('#people').innerHTML='<h2>表情完成情况</h2><p>已放行 '+d.approved+' / '+d.people+' 张锚点。点击表情查看各次尝试。</p>'+d.anchors.map(a=>{
   const entries=Object.values(a.items)
   return '<div class="personline">'+openLink(a,'<strong>'+a.person+'</strong>　查看锚点 ›')+'<b>'+entries.filter(x=>x.state==='accepted').length+' / 15 已通过</b></div><div class="matrix">'+entries.map(r=>{
+   const heldGroup=held.find(h=>h.parent===a.id&&h.kind===r.kind)
+   if(heldGroup)return '<a href="'+(heldGroup.action?'#lessons':'#recheck/'+heldGroup.id)+'" class="unit vision"><b>'+label(r)+'</b><small>'+heldGroup.n+' 张 · '+(heldGroup.action?'校准中':'待复核')+'</small></a>'
    const editing=d.tuning.some(t=>t.kind===r.kind)
    const status=['rejected','failed'].includes(r.state)?(editing?'修订中':'待修订'):statusOf(r)
    return openLink(r,'<b>'+label(r)+'</b><small>v'+r.v+' · '+status+'</small>','unit '+r.state)
@@ -115,9 +122,9 @@ function drawTrace(d){
  const r=d.chain[idx],before=d.chain[idx-1],after=d.chain[idx+1]
  const failed=['failed','rejected'].includes(r.state)||r.tag==='inherited'
  const newer=d.chain.slice(idx+1)
- const left=failed?r:before,right=failed?(newer.find(x=>x.id===compareTo)||after):r
+ const left=failed?r:r.tag==='override'?null:before,right=failed?(newer.find(x=>x.id===compareTo)||after):r
  const t=live?.tuning.find(t=>t.kind===r.kind)
- const traceKey=JSON.stringify([selected,compareTo,d.chain.map(x=>[x.id,x.state,x.v,x.active,x.retry,x.edit]),d.related.map(x=>[x.id,x.state,x.v]),t?.started,t?.error])
+ const traceKey=JSON.stringify([selected,compareTo,d.recheck,d.chain.map(x=>[x.id,x.state,x.v,x.active,x.retry,x.edit]),d.related.map(x=>[x.id,x.state,x.v]),t?.started,t?.error])
  if(traceKey===traceStamp)return
  traceStamp=traceKey
  const compare=left&&right
@@ -129,7 +136,7 @@ function drawTrace(d){
  const controls=failed&&newer.length?'<div class="comparebar"><label>修改后 <select id="compareTo">'+newer.map(x=>'<option value="'+x.id+'" '+(x===right?'selected':'')+'>v'+x.v+' · '+statusOf(x)+(x.id===newest.id?'（最新）':'')+'</option>').join('')+'</select></label>'+openLink(newest,'查看最新 v'+newest.v+' · '+statusOf(newest)+' ›','back')+'</div>':''
  const note=right?.revision.note||''
  const amt=t?.error?'修订服务稍后自动重试':t?'正在修订共享提示词':live?.waiting[r.kind]?.includes(r.id)?'等待共享修订':'暂无后续版本'
- const extra=failed&&!right?'<p class="notice">'+amt+'，有新结果时此处自动更新。</p>':''
+ const extra=failed&&!right&&!d.recheck?'<p class="notice">'+amt+'，有新结果时此处自动更新。</p>':''
  const card=(title,txt)=>'<div><h3>'+title+'</h3><p>'+esc(txt)+'</p></div>'
  const text=current.reason||current.evidence||'等待评审'
  const inherited=current.tag==='inherited'||current.code==='inherited'
@@ -143,9 +150,12 @@ function drawTrace(d){
  const related=d.related.filter(x=>x.kind==='neutral'||x.parent===(r.parent||r.id))
  const expanded=$$('#trace details').map(n=>n.open)
  $('#trace').innerHTML='<a class="back" href="#issues">‹ 拦截详情</a><div class="traceTitle"><h1>'+nameOf(r)+'</h1>'+badge(r)+'</div>'+
+ (r.tag==='override'?'<a class="rcInvite" href="#lessons">本图经人工复核放行。查看校准记录 ›</a>':'')+
+ (d.recheck?'<a class="rcInvite" href="#recheck/'+d.recheck+'">这组正在等待你复核，查看全部版本并选择 ›</a>':'')+
  controls+'<div class="shots">'+main+'</div>'+extra+
  '<div class="panel notes"><div class="reasons">'+card(current.reason?(inherited?'锚点遗留问题':'人工退回原因'):'评审依据',text)+card('修改建议',suggestion)+'</div>'+parentInfo+
  (current.reason?'<p>当时的机器判断　'+esc(current.evidence)+'</p>':'')+notes+revisions+
+ (r.ruling?'<p>当时采用的人工校准条款　'+esc(r.ruling)+'</p>':'')+
  '<details><summary>查看选中版本的完整提示词与评审条款</summary><p>'+esc(r.revision.prompt)+'</p><p>'+esc(r.revision.criteria)+'</p></details></div>'+
  panel('该图的版本链','<p>从左到右按生成顺序。点选任意版本，查看相邻结果。</p><div class="snapshots">'+strip(d.chain,false)+'</div>')+
  (related.length?panel('同一人物的关联图','<p>包含各版锚点和当前锚点衍生的其他表情。</p><div class="snapshots related">'+strip(related,true)+'</div>'):'')

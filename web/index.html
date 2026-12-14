@@ -6,18 +6,21 @@
 <link rel="stylesheet" href="/app.css">
 <link rel="stylesheet" href="/activity.css">
 <script defer src="/app.js"></script>
+<link rel="stylesheet" href="/recheck.css">
+<script defer src="/recheck.js"></script>
 <script defer src="/activity.js"></script>
 </head>
 <body>
 <header><div class="frame bar">
 <div class="brand"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#176c59" d="M5 8Q5 3 11 3H29Q36 3 36 10V23L23 37H11Q5 37 5 30Z"/><path fill="#97e3bc" d="M23 37v-8q0-6 6-6h7Z"/><path fill="none" stroke="white" stroke-linecap="round" stroke-width="2.6" d="M13 13v3m12-3v3m-10 5q4 5 8 0"/></svg>贴纸实验室</div>
-<nav><button class="on" data-page="review">验收队列 <b id="number">0</b></button><button data-page="live">实时进度</button><button data-page="issues">拦截详情</button><button data-page="stats">实验记录</button><button data-page="library">提示词库</button></nav>
+<nav><button class="on" data-page="review">验收队列 <b id="number">0</b></button><button data-page="recheck">人工复核 <b id="rcCount">0</b></button><button data-page="live">实时进度</button><button data-page="issues">拦截详情</button><button data-page="stats">实验记录</button><button data-page="library">提示词库</button></nav>
 <div class="status"><i></i><span id="health">连接中</span></div>
 </div></header>
 <main class="frame">
 <section id="review">
 <div class="top"><div><span class="kicker">方法 02　/　通用提示词</span><h1>人工验收</h1></div><div id="pipeline"></div></div>
 <a id="brief" href="#live">正在读取进度…</a>
+<a class="rcInvite" id="rcInvite" hidden href="#recheck"></a>
 <div class="tools"><div class="tabs"><button class="on" data-filter="all">全部</button><button data-filter="anchor">锚点</button><button data-filter="expression">表情</button></div>
 <div class="pager"><span id="position"></span><button id="prev" aria-label="上一张" data-icon="left"></button><button id="next" aria-label="下一张" data-icon="right"></button></div></div>
 <div id="empty" hidden><div data-icon="layers"></div><h2>当前队列已清空</h2><p>通过机器评审的对比图会自动出现在这里。</p></div>
@@ -41,6 +44,17 @@
 </div>
 <div id="strip"></div>
 </section>
+<section id="recheck" hidden>
+<div class="rcHead"><div><span class="kicker">方法 02　/　人工复核</span><h1>挑选可用版本</h1></div><a class="action" href="#lessons">查看校准记录 ›</a></div>
+<p class="rcIntro">机审拿不准，或同组已有三次未通过，就先暂停这组重绘。选一张放行，或给整组写修改方向。</p>
+<div class="rcTools">
+<select id="rcFilter" aria-label="复核范围"><option value="">全部待复核</option><option value="neutral">只看锚点</option><option value="expression">只看表情</option><option value="uncertain">机审不确定</option></select>
+<select id="rcGroup" aria-label="复核组"></select>
+<div class="pager"><span id="rcStep"></span><button aria-label="上一组" id="rcPrev" data-icon="left"></button><button aria-label="下一组" id="rcNext" data-icon="right"></button></div>
+</div>
+<div id="rcBody"></div>
+</section>
+<section id="lessons" hidden><a href="#recheck" class="back">‹ 返回人工复核</a><h1>校准记录</h1><p>保留原始机审判断。按目标累积校准条款，供后续机审使用。</p><div id="lessonBody"></div></section>
 <section id="live" hidden>
 <div class="top"><div><span class="kicker">方法 02　/　每 3 秒更新</span><h1>实时进度</h1></div><span id="clock"></span></div>
 <div id="figures"></div><div id="alerts"></div><div class="lanes" id="lanes"></div>

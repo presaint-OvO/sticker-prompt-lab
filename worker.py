@@ -8,6 +8,7 @@ import uuid
 import agent
 import render
 import store as s
+import recheck
 
 
 def seed():
@@ -94,13 +95,16 @@ def review():
                 if parent:
                     images.append(s.result_path(parent))
                 images.append(s.result_path(r))
+                rule=recheck.latest_rule(c,r['kind'])
                 batch.append(dict(id=r['id'],kind=r['kind'],label=s.LABELS[r['kind']],
-                                  criteria=r['criteria'],images=images))
+                                  criteria=r['criteria'],images=images,rule=dict(rule) if rule else None))
         answers=agent.review(batch)
         with s.db(True) as c:
-            for row,ans in zip(rows,answers,strict=True):
+            for row,ans,item in zip(rows,answers,batch,strict=True):
                 if s.get(c,row['id'])['active']:
                     s.verify(row)
+                    if item['rule']:
+                        c.execute("UPDATE jobs SET review_rule=? WHERE id=?",(item['rule']['id'],row['id']))
                     s.grade(c,row,ans)
                     logging.info('judge %s %s %s',row['person'],row['kind'],ans['code'])
     except Exception as ex:
@@ -129,6 +133,7 @@ def run(tune=None):
         with s.db(True) as c:
             c.execute("UPDATE jobs SET state='queued' WHERE state='drawing'")
             c.execute("UPDATE jobs SET state='vision' WHERE state='reviewing'")
+            recheck.collect(c)
             # The exclusive process lock guarantees old editing claims are orphaned.
             c.execute("DELETE FROM tuning WHERE retry=0")
             c.execute("""UPDATE jobs AS j SET active=0 WHERE state='queued' AND EXISTS(

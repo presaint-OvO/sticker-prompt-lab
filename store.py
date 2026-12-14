@@ -47,10 +47,26 @@ def init():
           CHECK((kind='neutral')=(parent IS NULL)));
         CREATE UNIQUE INDEX IF NOT EXISTS once_job ON jobs(person,kind,v,ifnull(parent,0));
         CREATE UNIQUE INDEX IF NOT EXISTS one_release ON jobs(person,kind) WHERE active=1 AND state='accepted';
-        CREATE TRIGGER IF NOT EXISTS gate BEFORE INSERT ON jobs WHEN NEW.parent IS NOT NULL
+        CREATE TABLE IF NOT EXISTS rechecks(
+          id INTEGER PRIMARY KEY, person TEXT NOT NULL,kind TEXT NOT NULL,parent INTEGER REFERENCES jobs(id),
+          tip INTEGER UNIQUE NOT NULL REFERENCES jobs(id), cause TEXT NOT NULL,
+          opened INTEGER DEFAULT (unixepoch()),action TEXT,choice INTEGER REFERENCES jobs(id),
+          direction TEXT,decided INTEGER,diagnosis TEXT,rule TEXT,applied INTEGER,new_v INTEGER);
+        CREATE UNIQUE INDEX IF NOT EXISTS one_recheck ON rechecks(person,kind,ifnull(parent,0))
+          WHERE action IS NULL;
+        CREATE INDEX IF NOT EXISTS recheck_cases ON rechecks(person,kind,parent,tip);
+        CREATE VIEW IF NOT EXISTS held AS SELECT * FROM rechecks
+          WHERE action IS NULL OR (action='guide' AND applied IS NULL);
+        """)
+        c.execute('BEGIN IMMEDIATE')
+        c.execute('DROP TRIGGER IF EXISTS gate')
+        c.execute("""CREATE TRIGGER gate BEFORE INSERT ON jobs WHEN NEW.parent IS NOT NULL
          AND NOT EXISTS(SELECT 1 FROM jobs WHERE id=NEW.parent AND person=NEW.person
-          AND kind='neutral' AND state='accepted' AND active=1 AND code='ok')
-         BEGIN SELECT RAISE(ABORT,'Missing approved parent'); END;
+          AND kind='neutral' AND state='accepted' AND active=1 AND
+          (code='ok' OR EXISTS(SELECT 1 FROM rechecks WHERE action='pick' AND choice=NEW.parent)))
+         BEGIN SELECT RAISE(ABORT,'Missing approved parent'); END""")
+        c.commit()
+        c.executescript("""
         CREATE TABLE IF NOT EXISTS info(k TEXT PRIMARY KEY, val TEXT);
         CREATE TABLE IF NOT EXISTS edits(source INTEGER PRIMARY KEY REFERENCES jobs(id),
             kind TEXT,v INTEGER,at INTEGER DEFAULT (unixepoch()));
@@ -61,7 +77,7 @@ def init():
         """)
         c.execute('BEGIN IMMEDIATE')
         cols={r[1] for r in c.execute("PRAGMA table_info(jobs)")}
-        for col in ('began','rendered','seen','previous'):
+        for col in ('began','rendered','seen','previous','review_rule'):
             if col not in cols:
                 c.execute(f'ALTER TABLE jobs ADD COLUMN {col} INTEGER')
         c.execute("""UPDATE jobs AS j SET previous=(SELECT max(old.id) FROM jobs old
@@ -75,6 +91,8 @@ def init():
         add_version(c,'neutral',3,(T/'neutral-v3.txt').read_text(encoding='utf8').strip(),
                     BASE_RULE+'核对有无凭空胡茬或风格图双髻，避免按风格图替换人物。',
                     '恢复上游固定外观字段 · 保留原片身份特征并排除道具')
+        import recheck
+        recheck.collect(c)
 
 
 def add_version(c,k,v,prompt,criteria,note):
@@ -98,6 +116,8 @@ def enqueue(c,person,k,cohort,parent=None,v=None,previous=None):
 def blocked(c,kind):
     """One failed attempt per still-open target, excluding released or already retried work."""
     return list(c.execute("""SELECT j.* FROM jobs j WHERE j.kind=? AND j.active AND
+        NOT EXISTS (SELECT 1 FROM held h WHERE h.person=j.person AND h.kind=j.kind AND h.parent IS j.parent)
+        AND
         j.state IN ('failed','rejected') AND NOT EXISTS (
         SELECT 1 FROM jobs x WHERE x.person=j.person AND x.kind=j.kind AND x.active
         AND (x.state IN ('accepted','ready') OR (x.parent IS j.parent AND x.id>j.id)))
@@ -117,11 +137,17 @@ def get(c,i):
     return c.execute('SELECT * FROM jobs WHERE id=?',(i,)).fetchone()
 
 
+def approved(c,row):
+    return bool(row and row['active'] and row['state']=='accepted' and
+                (row['code']=='ok' or c.execute("SELECT 1 FROM rechecks WHERE action='pick' AND choice=?",
+                                                 (row['id'],)).fetchone()))
+
+
 def anchor(c,row):
     if not row['parent']:
         return None
     parent = get(c,row['parent'])
-    if not parent or parent['state']!='accepted' or parent['code']!='ok' or parent['person']!=row['person']:
+    if not approved(c,parent) or parent['person']!=row['person']:
         raise ValueError('尚无人工放行的锚点')
     verify(parent)
     return parent
@@ -135,6 +161,8 @@ def review_rows(c):
 
 
 def invalidate(c,parent_id,reason):
+    c.execute("""UPDATE rechecks SET action='archived',decided=unixepoch() WHERE parent=?
+        AND (action IS NULL OR (action='guide' AND applied IS NULL))""",(parent_id,))
     c.execute("UPDATE jobs SET active=0 WHERE id=? OR parent=?",(parent_id,parent_id))
     c.execute("UPDATE jobs SET reason=?,tag='inherited',used=0 WHERE id=?",(reason,parent_id))
 
@@ -164,6 +192,9 @@ def decide(job_id,sha,action,reason='',tag=''):
         elif not passed and parent is not None and tag=='inherited':
             invalidate(c,parent['id'],reason)
             c.execute('UPDATE jobs SET used=1 WHERE id=?',(job_id,))
+        elif not passed:
+            import recheck
+            recheck.collect(c,row)
 
 
 def grade(c,row,ans):
@@ -185,6 +216,9 @@ def grade(c,row,ans):
         WHERE id=? AND active=1""",(state,code,ans['evidence'],ans['fix'],row['id']))
     if code=='inherited' and row['parent'] and get(c,row['parent'])['active']:
         invalidate(c,row['parent'],'表情对照发现锚点遗留问题 · '+ans['evidence'])
+    elif state=='failed':
+        import recheck
+        recheck.collect(c,row)
 
 
 def put(c,k,value):

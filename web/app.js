@@ -103,6 +103,7 @@ function library(){
 }
 function paint(){
  $('#number').textContent=data.queue.length
+ if(typeof paintChecks==='function')paintChecks()
  const c=data.counts,gen=(c.queued||0)+(c.drawing||0),vision=(c.vision||0)+(c.reviewing||0)
  const live=data.now-Number(data.info.heartbeat||0)<35
  $('.status').classList.toggle('off',!live||!!data.errors)
