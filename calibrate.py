@@ -6,6 +6,7 @@ import time
 
 import agent
 import recheck
+import repairs
 import store as s
 import tune
 import expression_review as er
@@ -41,7 +42,7 @@ rule 为此目标更新后完整的通用校准条款（不超过300字）。保
     else:
         fields.update(prompt=agent.STR,criteria=agent.STR,note=agent.STR)
         message+="""人未选中任何版本，以人工提供的修改方向为主，确定重点和次要差异。另输出修订后的
-英文共享生图 prompt、中文通用判据 criteria 和简短中文修改说明 note。仅小幅修改相关部分并保留其他目标。
+英文共享生图 prompt、中文通用判据 criteria 和简短中文修改说明 note。重写相关指令并保留其他目标。
 prompt 须与当前版本不同，60至160个英文单词。若有 {person} 保留恰好一次，其余情况禁止插值；
 锚点以图一为身份图二为画风，表情只参考放行锚点。描述跨人物可复用的条件，避免把个例写死。"""
     message+='\n'+er.context(base['kind'])
@@ -51,14 +52,22 @@ prompt 须与当前版本不同，60至160个英文单词。若有 {person} 保�
               direction=ticket['direction'],current_prompt=base['prompt'],
               attempts=[dict(v=r['v'],reason=r['evidence'],verdict=r['code'],fix=r['fix'],
                              human=r['reason'] if r['tag']!='inherited' else '',then_criteria=r['then_criteria'])
-                        for r in items[-8:]])
-    result=agent.ask(message+json.dumps(data,ensure_ascii=False),images,agent.obj(**fields))
+                        for r in items[-8:] if picking or r['cohort']!='check'])
+    message+=json.dumps(data,ensure_ascii=False)
+    if picking:
+        result=agent.ask(message,images,agent.obj(**fields))
+        revision=None
+    else:
+        plan=repairs.context([items[-1]],guide=True)
+        if len(items)>1:
+            plan['force']=True
+        result,revision=repairs.edit(message,fields,base,plan,True)
     rule=result['rule'].strip()
     diagnosis=result['diagnosis'].strip()
     if (not 8<=len(rule)<=500 or not 6<=len(diagnosis)<=400 or
         re.search(r'p\d{4}|https?://|[{}<>]',rule,re.I)):
         raise ValueError('Invalid review rule')
-    return diagnosis,rule,None if picking else tune.validated(base,result,True)
+    return diagnosis,rule,revision
 
 
 def advance():
@@ -93,7 +102,7 @@ def advance():
                     if s.current(c,kind)['v']!=base['v']:
                         raise ValueError('Shared version moved')
                     tip=s.get(c,t['tip'])
-                    tune.install(c,base,[tip],revision)
+                    tune.install(c,base,[tip],revision,blind=[])
                     c.execute("UPDATE jobs SET cohort='feedback' WHERE previous=? AND active AND state='queued'",
                               (t['tip'],))
                     if not c.execute("SELECT 1 FROM jobs WHERE previous=? AND active AND state='queued'",

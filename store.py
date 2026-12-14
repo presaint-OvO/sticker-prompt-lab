@@ -95,6 +95,7 @@ def init():
                     BASE_RULE+'核对有无凭空胡茬或风格图双髻，避免按风格图替换人物。',
                     '恢复上游固定外观字段 · 保留原片身份特征并排除道具')
         import recheck
+        recheck.upgrade(c)
         recheck.collect(c)
 
 

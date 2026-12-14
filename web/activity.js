@@ -146,6 +146,10 @@ function drawTrace(d){
  const editInfo=current.edit?'本条反馈已用于共享模板 v'+current.edit+'。':''
  const parentInfo=inherited&&current.parent?openLink({id:current.parent},'查看锚点修订链 ›','back'):''
  const anchorChange=compare&&left.parent!==right.parent?'锚点已更换为 #'+right.parent+'。':''
+ const delta=compare&&right.previous===left.id&&right.comparison
+ const target=compare&&right.rounds?right:current
+ const rounds=target.rounds?'v'+target.v+' · 本组第 '+target.rounds+' 轮未通过'+(target.streak>=2?' · 同类问题连续 '+target.streak+' 轮':'')+(target===newest&&!d.recheck&&target.rounds<target.limit?' · 满 '+target.limit+' 轮转复核':''):''
+ const change=delta?'前景明显变化约 '+delta.changed+'%'+(delta.similar?'，两图接近':'')+'。仅供对照，是否通过以评审为准。':''
  const notes=compare?'<div class="change"><h3>对比版本 · v'+right.v+'　'+statusOf(right)+'</h3><p>'+editInfo+anchorChange+(note===suggestion?'':esc(note))+'</p>'+(right.evidence?'<p>复审意见　'+esc(right.evidence)+'</p>':'')+(right.reason?'<p>退回记录　'+esc(right.reason)+'</p>':'')+'</div>':''
  const related=d.related.filter(x=>x.kind==='neutral'||x.parent===(r.parent||r.id))
  const expanded=$$('#trace details').map(n=>n.open)
@@ -154,7 +158,8 @@ function drawTrace(d){
  (d.recheck?'<a class="rcInvite" href="#recheck/'+d.recheck+'">这组正在等待你复核，查看全部版本并选择 ›</a>':'')+
  controls+'<div class="shots">'+main+'</div>'+extra+
  '<div class="panel notes"><div class="reasons">'+card(current.reason?(inherited?'锚点遗留问题':'人工退回原因'):'评审依据',text)+card('修改建议',suggestion)+'</div>'+parentInfo+
- (current.reason?'<p>当时的机器判断　'+esc(current.evidence)+'</p>':'')+notes+revisions+
+ (current.reason?'<p>当时的机器判断　'+esc(current.evidence)+'</p>':'')+
+ (rounds||change?'<p>'+esc([rounds,change].filter(Boolean).join('　'))+'</p>':'')+notes+revisions+
  (r.ruling?'<p>当时采用的人工校准条款　'+esc(r.ruling)+'</p>':'')+
  '<details><summary>查看选中版本的完整提示词与评审条款</summary><p>'+esc(r.revision.prompt)+'</p><p>'+esc(r.revision.criteria)+'</p>'+
  (r.policy&&r.policy===data.expression_review?.version?'<p>'+esc(data.expression_review.rules)+'</p>':'')+'</details></div>'+

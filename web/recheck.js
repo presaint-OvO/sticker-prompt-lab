@@ -52,15 +52,16 @@ $('#rcFilter').onchange=e=>{
  paintChecks()
 }
 $('#rcGroup').onchange=e=>goCheck(Number(e.target.value))
-function drawCheck({ticket:t,items,last}){
+function drawCheck({ticket:t,items,last,start}){
  items.sort((a,b)=>(a.judged-b.judged)||(a.id-b.id))
+ const priorCount=items.filter(r=>r.id<start).length
  const f=caseDrafts.get(t.id)||{pick:null,writing:false,text:''}
  caseDrafts.set(t.id,f)
  const candidate=(r,i)=>{
   const issue=r.state==='rejected'?'人工退回':r.code==='uncertain'?'机审不确定':tags[r.code]||'机器拦截'
-  const old=last&&r.id<=last.tip
+  const old=r.id<start
   return '<article class="take" data-take="'+r.id+'">'+
-   '<label><span><input type="radio" name="take" value="'+r.id+'" aria-label="选择 v'+r.v+'">v'+r.v+'<small>'+(old?'上轮':'第 '+(i+1)+' 张')+'</small></span>'+
+   '<label><span><input type="radio" name="take" value="'+r.id+'" aria-label="选择 v'+r.v+'">v'+r.v+'<small>'+(old?'上轮':'第 '+(i+1-priorCount)+' 轮')+'</small></span>'+
    '<img src="/trace/'+r.id+'/result" alt="'+esc(data.labels[t.kind])+' v'+r.v+'" loading="lazy"></label>'+
    '<div class="takehead"><span class="flag '+(r.code==='uncertain'?'vision':'failed')+'">'+esc(issue)+'</span><button class="back" data-enlarge="'+r.id+'">放大</button></div>'+
    (r.reason?'<p class="reason">人工意见　'+esc(r.reason)+'</p>':'')+

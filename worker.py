@@ -33,7 +33,7 @@ def draw():
         info=dict(c.execute("SELECT k,val FROM info"))
         tick=int(info.get('tick',0))
         # Four expression slots then one anchor slot, borrowing any unused slots.
-        # Alternate new subjects and retries. FIFO within a lane prevents starvation.
+        # Reserve every other retry slot for recurrent failures, otherwise FIFO.
         next_anchor=int(tick%5==4)
         want_retry=int(tick%2==0)
         row=c.execute("""SELECT j.*,v.prompt,v.prompt_sha FROM jobs j JOIN versions v USING(kind,v)
@@ -41,7 +41,8 @@ def draw():
            AND NOT EXISTS(SELECT 1 FROM jobs a WHERE a.active AND a.kind=j.kind
                   AND a.person=j.person AND a.state IN ('accepted','ready'))
            ORDER BY ((j.kind='neutral')=?) DESC, ((j.previous IS NOT NULL)=?) DESC,
-             j.id LIMIT 1""",(next_anchor,want_retry)).fetchone()
+             (? AND EXISTS(SELECT 1 FROM jobs p WHERE p.id=j.previous AND p.previous IS NOT NULL)) DESC,
+             j.id LIMIT 1""",(next_anchor,want_retry,int(tick%4==0))).fetchone()
         if not row:
             return False
         s.put(c,'tick',tick+1)

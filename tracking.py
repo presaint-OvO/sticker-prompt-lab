@@ -6,6 +6,7 @@ from io import BytesIO
 from PIL import Image
 import store as s
 import recheck
+import repairs
 import expression_review as er
 
 
@@ -128,6 +129,11 @@ def trace(i):
                 version=versions[(r['kind'],r['v'])]
                 if r['policy']==er.VERSION or (r['parent'] and not r['code']):
                     version=dict(version,criteria=er.criteria(version))
+                if r['previous'] and r['sha'] and (r['id']==i or r['previous']==i):
+                    data['comparison']=repairs.compare(s.get(c,r['previous']),r)
+                if r['active'] and r['state'] in ('failed','rejected'):
+                    cycle=recheck.window(c,dict(r,tip=r['id']))
+                    data.update(rounds=len(cycle),limit=recheck.LIMIT,streak=repairs.streak(cycle))
                 data.update(reason=r['reason'],tag=r['tag'],fix=r['fix'],evidence=r['evidence'],policy=r['policy'],
                             ruling=rule[0] if rule else None,sha=r['sha'],
                             revision=version,edit=edit[0] if edit else None,

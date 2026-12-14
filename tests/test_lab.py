@@ -16,6 +16,7 @@ import server
 import store as s
 import tracking
 import recheck
+import repairs
 import calibrate
 import expression_review as er
 import tune
@@ -292,10 +293,10 @@ class Lab(unittest.TestCase):
                 self.assertTrue(worker.draw())
             self.assertEqual([i.args[1] for i in call.call_args_list],['happy','crying','angry','loving','neutral'])
 
-    def test_two_repairs_then_escalate_without_blocking_others(self):
+    def test_four_repairs_then_escalate_without_blocking_others(self):
         with s.db(True) as c:
             s.enqueue(c,'p0020','neutral','tune')
-        for v in range(3,5):
+        for v in range(3,7):
             i,_=self.fake(code='hair',v=v)
             with s.db(True) as c:
                 last,signals,human=tune.plan(c,'neutral')
@@ -307,13 +308,154 @@ class Lab(unittest.TestCase):
                 self.assertEqual({j['v'] for j in queued},{v+1})
                 self.assertEqual(next(j for j in queued if j['person']=='p0001')['previous'],i)
                 self.assertIsNone(tune.plan(c,'neutral'))
-        last_id,_=self.fake(code='hair',v=5)
+        last_id,_=self.fake(code='hair',v=7)
         with s.db() as c:
             self.assertFalse(tune.plan(c,'neutral'))
             case=recheck.listing(c)[0]
-            self.assertEqual((case['cause'],case['n'],case['tip']),('rounds',3,last_id))
+            self.assertEqual((case['cause'],case['n'],case['tip']),('rounds',5,last_id))
             self.assertEqual(c.execute("select count(*) from jobs where active and state='queued'").fetchone()[0],1)
-        self.assertEqual(len(recheck.detail(case['id'])['items']),3)
+        self.assertEqual(len(recheck.detail(case['id'])['items']),5)
+
+    def test_resume_unvoted_three_round_cases_without_forgetting_attempts(self):
+        with patch.object(recheck,'LIMIT',3):
+            for v in range(3,6):
+                i,_=self.fake(code='tone',v=v)
+                if v<5:
+                    with s.db(True) as c:
+                        base,rows,_=tune.plan(c,'neutral')
+                        tune.install(c,base,rows,(str(v)+' {person}','肤色','实验'))
+            self.fake('p0002',code='uncertain')
+            with s.db(True) as c:
+                c.execute("DELETE FROM info WHERE k='repair_policy'")
+                self.assertEqual(len(recheck.listing(c)),2)
+        s.init()
+        s.init()
+        with s.db(True) as c:
+            self.assertEqual([r['cause'] for r in recheck.listing(c)],['uncertain'])
+            base,rows,_=tune.plan(c,'neutral')
+            self.assertEqual([r['id'] for r in rows],[i])
+            tune.install(c,base,rows,('6 {person}','检查','修复'))
+        self.fake(code='tone',v=6)
+        with s.db(True) as c:
+            self.assertEqual(len(recheck.listing(c)),1)
+            base,rows,_=tune.plan(c,'neutral')
+            tune.install(c,base,rows,('7 {person}','检查','修复'))
+        self.fake(code='tone',v=7)
+        with s.db() as c:
+            self.assertEqual(sorted(t['n'] for t in recheck.listing(c)),[1,5])
+
+    def test_invalidated_manual_pick_starts_a_new_five_round_window(self):
+        for v in range(3,8):
+            i,h=self.fake(code='prop',v=v)
+            if v==3:
+                pick=(i,h)
+            if v<7:
+                with s.db(True) as c:
+                    base,rows,_=tune.plan(c,'neutral')
+                    tune.install(c,base,rows,(str(v)+' {person}','检查','试验'))
+        ticket=server.state()['rechecks'][0]
+        recheck.decide(ticket['id'],'pick',*pick)
+        self.fake(kind='happy',code='inherited')
+        with s.db(True) as c:
+            recheck.collect(c)
+            self.assertFalse(recheck.listing(c))
+            base,rows,_=tune.plan(c,'neutral')
+            tune.install(c,base,rows,('retry {person}','检查','试验'))
+        i,_=self.fake(code='prop',v=8)
+        self.assertEqual(tracking.trace(i)['chain'][-1]['rounds'],1)
+        self.assertFalse(server.state()['rechecks'])
+
+    def test_pinned_repairs_grouped_by_cause_and_no_late_evidence_consumed(self):
+        a,_=self.fake(code='hair')
+        b,_=self.fake('p0002',code='tone')
+        with s.db() as c:
+            base,rows,_=tune.plan(c,'neutral')
+            self.assertEqual([r['id'] for r in rows],[a])
+        late,_=self.fake('p0003',code='tone')
+        with s.db(True) as c:
+            s.enqueue(c,'p0004','neutral','tune')
+            tune.install(c,base,rows,('hair {person}','检查','发型'))
+            later,batch,_=tune.plan(c,'neutral')
+            self.assertEqual({r['id'] for r in batch},{b,late})
+            tune.install(c,later,batch,('tone {person}','检查','肤色'))
+            result=dict(c.execute("SELECT person,v FROM jobs WHERE state='queued' AND active"))
+            self.assertEqual(result,dict(p0001=4,p0002=5,p0003=5,p0004=5))
+        with patch.object(render,'render',return_value={'key':'test','sha':'test'}) as call:
+            worker.draw()
+            self.assertEqual(call.call_args.args[2],'hair {person}')
+
+    def test_repeated_error_requires_replacing_a_real_instruction(self):
+        self.fake(code='hair')
+        template=(s.T/'neutral-v4.txt').read_text(encoding='utf8').strip()
+        with s.db(True) as c:
+            base,signals,_=tune.plan(c,'neutral')
+            tune.install(c,base,signals,(template,'检查','发型'))
+        i,_=self.fake(code='hair',v=4)
+        with s.db() as c:
+            base,signals,human=tune.plan(c,'neutral')
+        plan=repairs.context(signals)
+        self.assertTrue(plan['force'])
+        sample=plan['cases'][0]
+        self.assertEqual((sample['streak'],sample['change']['similar']),(2,True))
+        self.assertEqual([a['v'] for a in sample['attempts']],[3,4])
+        current=tracking.trace(i)['chain'][-1]
+        self.assertEqual((current['rounds'],current['limit'],current['streak']),(2,5,2))
+        self.assertTrue(current['comparison']['similar'])
+        old='Match visible hair color, density, silhouette and hairline.'
+        add='Reserve the exposed forehead before sketching locks outward along the parting.'
+        good=dict(prompt=template.replace(old,add),criteria='核对发际线与额头的露出范围',note='删除笼统的发型要求，先保留额头再画发束',remove=old,replacement=add)
+        for bad in [dict(good,prompt=template+' '+add),dict(good,remove='unknown fragment here'),
+                    dict(good,replacement='new words that are missing from the final prompt'),
+                    dict(good,prompt=template.replace('hairline','HAIRLINE!'))]:
+            with self.assertRaises(ValueError):
+                repairs.verify_edit(base,bad,plan)
+        with patch.object(agent,'ask',side_effect=[bad,good]) as ask:
+            new,_,note=tune.rewrite(base,signals,human)
+            self.assertEqual(ask.call_count,2)
+            self.assertIn('上次改写未通过',ask.call_args.args[0])
+            self.assertNotIn('p0001',ask.call_args.args[0])
+            self.assertIn('强化改写',note)
+            self.assertIn(old,note)
+            self.assertIn(add,new)
+        with patch.object(agent,'ask',return_value=bad),self.assertLogs(level='ERROR'):
+            self.assertTrue(tune.advance())
+        with s.db() as c:
+            self.assertEqual(s.current(c,'neutral')['v'],4)
+            self.assertFalse(c.execute("SELECT 1 FROM jobs WHERE state='queued'").fetchone())
+            self.assertTrue(c.execute("SELECT retry FROM tuning").fetchone()[0])
+
+    def test_invented_objects_must_not_be_named_in_conditional_clauses(self):
+        def issue(evidence):
+            return repairs.invented(dict(evidence=evidence,reason=''))
+        self.assertEqual(issue('候选却新增黑框眼镜'),{'眼镜'})
+        self.assertEqual(issue('成图凭空增加黑框眼镜，泪流还跨过下框'),{'眼镜'})
+        self.assertEqual(issue('锚点中完整的黑色方框眼镜消失'),set())
+        self.assertEqual(issue('沿两颊至下巴新增明显胡茬'),{'胡茬'})
+        self.assertEqual(issue('新增浓密齐眉刘海'),{'刘海'})
+        for clause in ['If glasses are present','Never add eyewear','Retain the original lenses']:
+            with self.assertRaisesRegex(ValueError,'眼镜'):
+                repairs.verify_edit({},dict(prompt=clause),dict(suppress=['眼镜']))
+        first,_=self.fake(code='accessory')
+        with s.db(True) as c:
+            base,signals,_=tune.plan(c,'neutral')
+            tune.install(c,base,signals,('new {person}','检查','实验'))
+        second,_=self.fake(code='accessory',v=4)
+        with s.db(True) as c:
+            c.execute("UPDATE jobs SET evidence='新增黑色镜框' WHERE id=?",(first,))
+            c.execute("UPDATE jobs SET evidence='又凭空新增眼镜' WHERE id=?",(second,))
+            rows=[s.get(c,second)]
+        self.assertEqual(repairs.context(rows)['suppress'],['眼镜'])
+        self.assertNotIn('suppress',repairs.context(rows,guide=True))
+        with s.db(True) as c:
+            c.execute("UPDATE jobs SET evidence='镜框消失' WHERE id=?",(second,))
+        self.assertNotIn('suppress',repairs.context(rows))
+
+    def test_validation_diagnosis_never_supplies_repeat_context(self):
+        i,_=self.fake(code='hair')
+        with s.db(True) as c:
+            c.execute("UPDATE jobs SET cohort='check',evidence='不应泄漏' WHERE id=?",(i,))
+            rows=[s.get(c,i)]
+        self.assertEqual(repairs.context(rows),dict(force=False,cases=[]))
 
     def test_uncertain_old_anchor_pick_is_a_real_gate(self):
         a,sha=self.fake(code='uncertain')
@@ -348,16 +490,16 @@ class Lab(unittest.TestCase):
     def test_previous_expression_can_win_and_no_redraw(self):
         a,sha=self.fake()
         s.decide(a,sha,'pass')
-        for v in range(1,4):
+        for v in range(1,6):
             i,h=self.fake(kind='happy',code='symbol')
             if v==1:
                 pick=(i,h)
-            if v<3:
+            if v<5:
                 with s.db(True) as c:
                     old,rows,_=tune.plan(c,'happy')
                     tune.install(c,old,rows,('smile '+str(v),'核对','修复'))
         ticket=server.state()['rechecks'][0]
-        self.assertEqual(ticket['n'],3)
+        self.assertEqual(ticket['n'],5)
         self.assertEqual(tracking.trace(i)['recheck'],ticket['id'])
         recheck.decide(ticket['id'],'pick',*pick)
         panel=tracking.dashboard()
