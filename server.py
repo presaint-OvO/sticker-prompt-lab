@@ -1,0 +1,156 @@
+"""Local-only review service. No directory listing and no rejected AI images."""
+import io
+import json
+import os
+import re
+from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+from urllib.parse import urlsplit
+from PIL import Image, ImageDraw, ImageFont, ImageOps
+import store as s
+import tune
+
+PORT=int(os.environ.get('LAB_PORT','8792'))
+TAGS=('tone','hair','clothes','age','accessory','prop','anatomy','edge','neutrality','emotion','symbol','inherited','other','')
+
+
+def item(r):
+    return {**{k:r[k] for k in ('id','person','kind','v','cohort','sha','evidence','parent','state','tag','reason','decided')},
+            'label':s.LABELS[r['kind']]}
+
+
+def state():
+    with s.db() as c:
+        queue=[item(r) for r in s.review_rows(c)]
+        counts=dict(c.execute("SELECT state,count(*) FROM jobs WHERE active GROUP BY state"))
+        errors=c.execute("SELECT count(*) FROM jobs WHERE active AND error IS NOT NULL").fetchone()[0]
+        history=[item(r) for r in c.execute('SELECT * FROM jobs WHERE decided IS NOT NULL ORDER BY decided DESC,id DESC LIMIT 100')]
+        failures=[dict(r) for r in c.execute("""SELECT person,kind,v,code,evidence,fix,cohort FROM jobs
+            WHERE state='failed' ORDER BY judged DESC LIMIT 80""")]
+        return dict(**s.summary(c),queue=queue,counts=counts,errors=errors,labels=s.LABELS,
+                    history=history,failures=failures,people=c.execute('SELECT count(distinct person) FROM jobs').fetchone()[0])
+
+
+def bundle(c):
+    versions={k:dict(s.current(c,k)) for k in s.LABELS}
+    return dict(neutral_prompt=versions['neutral']['prompt'],
+                emotions={k:dict(label=s.LABELS[k],prompt=v['prompt']) for k,v in versions.items() if k!='neutral'},
+                anchor_review=(s.T/'anchor-review.md').read_text(encoding='utf8'),
+                expression_review=(s.T/'expression-review.md').read_text(encoding='utf8'),
+                versions=versions,metrics=s.summary(c)['stats'])
+
+
+def pair(row,source,result):
+    # A print layout of the two existing files. No generative operations.
+    board=Image.new('RGB',(1664,930),'#f0f3f4')
+    pen=ImageDraw.Draw(board)
+    def font(n):
+        try:
+            return ImageFont.truetype('msyh.ttc',n)
+        except OSError:
+            return ImageFont.load_default(size=n)
+    pen.text((34,22),f"STICKER LAB   /   {row['person']}   /   {s.LABELS[row['kind']]}   v{row['v']}",font=font(26),fill='#192b35')
+    for x,path,label in [(32,source,'输入照片'),(848,result,s.LABELS[row['kind']])]:
+        pen.rounded_rectangle((x,80,x+784,880),radius=22,fill='white')
+        with Image.open(path) as im:
+            im=ImageOps.contain(im.convert('RGB'),(768,768),Image.Resampling.LANCZOS)
+            board.paste(im,(x+392-im.width//2,480-im.height//2))
+        pen.text((x+392,903),label,anchor='mm',font=font(21),fill='#263843')
+    buf=io.BytesIO()
+    board.save(buf,'PNG')
+    return buf.getvalue()
+
+
+def media(i,part):
+    with s.db() as c:
+        r=s.get(c,i)
+        if not r or r['state'] not in ('ready','accepted','rejected') or r['code']!='ok' or not r['active']:
+            raise ValueError('不可查看')
+        s.verify(r)
+        a=s.anchor(c,r) or r
+        result=s.result_path(r)
+        source=s.result_path(a).parent/'input.png'
+        if part=='pair':
+            return pair(r,source,result)
+        if part=='meta':
+            info=s.read(result.parent/'recipe.json')
+            return dict(credit=info['source']['author'],license=info['source']['license'],
+                        url=info['source']['original_url'],prompt=info['prompt'],
+                        appearance=info.get('appearance'),sha=r['sha'])
+        return {'input':source,'result':result,'anchor':s.result_path(a)}[part].read_bytes()
+
+
+class Handler(BaseHTTPRequestHandler):
+    def reply(self,data,mime='application/json; charset=utf-8',status=200,filename=None):
+        if not isinstance(data,bytes):
+            data=json.dumps(data,ensure_ascii=False).encode()
+        self.send_response(status)
+        self.send_header('Content-Type',mime)
+        self.send_header('Content-Length',str(len(data)))
+        self.send_header('Cache-Control','no-store')
+        self.send_header('X-Content-Type-Options','nosniff')
+        self.send_header('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'")
+        if filename:
+            self.send_header('Content-Disposition',f'attachment; filename="{filename}"')
+        self.end_headers()
+        self.wfile.write(data)
+
+    def handle_request(self):
+        host=self.headers.get('Host')
+        if host not in (f'127.0.0.1:{PORT}',f'localhost:{PORT}'):
+            return self.reply({},status=403)
+        route=urlsplit(self.path).path
+        if self.command=='POST':
+            if self.headers.get('Origin')!='http://'+host or self.headers.get('Content-Type')!='application/json':
+                return self.reply({},status=403)
+            size=int(self.headers.get('Content-Length','0'))
+            if not 0<size<10000:
+                raise ValueError('请求大小错误')
+            body=json.loads(self.rfile.read(size))
+            if route=='/decision':
+                if body.get('tag','') not in TAGS:
+                    raise ValueError('分类错误')
+                s.decide(int(body['id']),body['sha'],body['action'],body.get('reason',''),body.get('tag',''))
+            elif route=='/expand':
+                with s.db(True) as c:
+                    return self.reply({'added':tune.expand(c,12)})
+            else:
+                return self.reply({},status=404)
+            return self.reply({'ok':True})
+        if route in ('/','/app.js','/app.css'):
+            name=route[1:] or 'index.html'
+            mime={'index.html':'text/html','app.css':'text/css','app.js':'text/javascript'}[name]
+            return self.reply((s.ROOT/'web'/name).read_bytes(),mime+'; charset=utf-8')
+        if route=='/state':
+            return self.reply(state())
+        if route=='/export':
+            with s.db() as c:
+                return self.reply(bundle(c),filename='sticker-templates.json')
+        if route=='/reviews':
+            with s.db() as c:
+                return self.reply([item(r) for r in c.execute('SELECT * FROM jobs WHERE decided IS NOT NULL')],filename='reviews.json')
+        m=re.fullmatch('/media/(\\d+)/(input|result|pair|anchor|meta)',route)
+        if m:
+            i,part=m.groups()
+            data=media(int(i),part)
+            if part=='meta':
+                return self.reply(data)
+            return self.reply(data,'image/png',filename=f'pair-{i}.png' if part=='pair' else None)
+        return self.reply({},status=404)
+
+    def do_GET(self):
+        try:
+            self.handle_request()
+        except (KeyError,ValueError,TypeError,FileNotFoundError,AttributeError) as ex:
+            self.reply({'error':str(ex)},status=409)
+        except (ConnectionAbortedError,ConnectionResetError,BrokenPipeError):
+            pass
+
+    do_POST=do_GET
+
+    def log_message(self,*args):
+        pass
+
+
+if __name__=='__main__':
+    s.init()
+    ThreadingHTTPServer(('127.0.0.1',PORT),Handler).serve_forever()

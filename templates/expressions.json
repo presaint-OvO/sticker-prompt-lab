@@ -1,0 +1,20 @@
+{
+  "common": "Edit the existing sticker in place. Change only brows, eyes, cheeks and mouth to show the emotion described below. Keep the exact same character, hair silhouette, skin shade, outfit and every existing accessory. Draw any eye changes behind existing lenses, preserving frame, bridge and tint. Keep all existing features around the mouth intact. Same scale, level front view, shoulder crop and linework. Keep the white die-cut border, faint shadow and clean white background. Leave the hands outside the frame. Float the small accent in clear space away from the outline.",
+  "items": {
+    "happy": ["开心","Joyful laugh. Both eyes close in upward crescents, lifted cheeks, a broad open grin with a simple pink tongue, tiny gold glint.","弯眼、扬颊、大笑，区别于睁眼兴奋。"],
+    "crying": ["哭泣","Sobbing. Inner brows lift, wet eyes spill two clear blue streams down the cheeks, wobbly downturned mouth.","明显成流的泪水与下弯嘴，区别于含泪微笑。"],
+    "angry": ["生气","Angry scowl. Brows point firmly down toward the nose, narrowed eyes, a tight clenched band of teeth, one small red anger mark.","眉向中间压低、咬紧牙或紧绷嘴，有怒意。"],
+    "loving": ["喜爱","Affectionate wink, one eye closed, one eye shining, warm open smile and two small floating pink hearts.","主动传达爱意，有甜笑与眨眼或心形线索。"],
+    "shy": ["害羞","Bashful smile, slightly lowered eyelids and gaze, lifted inner brows, warm blush across both cheeks, tiny closed upward mouth.","含蓄微笑与明显红晕或垂眼，避免皱眉难过。"],
+    "surprised": ["惊讶","Astonished. Round open eyes, high curved brows, a round little O mouth and one clean exclamation mark.","睁圆眼、提眉和圆嘴，区别于恐慌。"],
+    "confused": ["困惑","Puzzled. Lift one brow while lowering the other. Uneven wavering mouth and a simple small question mark beside the head.","眉眼不对称、嘴形犹疑，疑问可读。"],
+    "tired": ["疲惫","Sleepy and exhausted, drooping closed eyelids, slack brows, tiny slack mouth and two small Z marks.","眼皮下垂或闭眼，表情松弛困倦。"],
+    "proud": ["得意","Self-satisfied. Half-lidded eyes, one raised eyebrow, a crooked confident smirk, one small golden glint.","眯眼、挑眉或歪嘴笑，有自信得意感。"],
+    "emotionally_touched": ["感动","Moved to gentle happy tears. Tender raised inner eyebrows, shining eyes with a clearly visible tear welling at each lower lid, soft upward smile, one small heart.","含泪且微笑，泪光在小图可见，不能只剩爱心。"],
+    "kissing": ["飞吻","Blowing a kiss. Softly closed eyes, tiny cute centered puckered 3-shaped mouth, a little pink heart floating outward to the side of the mouth.","闭眼嘟嘴，爱心外送，嘴形简洁不扭曲。"],
+    "upset": ["委屈","Hurt and about to pout, inner eyebrows drawn up, glossy lowered eyes and visibly protruding downturned lower lip. Small gray gloom scribble.","内眉上提、眼神低落或含泪、撇嘴，不是怒视。"],
+    "thinking": ["思考","Deep in thought. Eyes glance upward to the side, one gently arched eyebrow, small closed pursed mouth to one side, three tiny ascending dots.","若有所思的视线和抿嘴，避免皱眉生气或疑问。"],
+    "excited": ["兴奋","Thrilled! Both eyes wide open with bright star-shaped reflections, brows lifted, huge joyful open grin, two small golden sparkles.","双眼睁开闪亮、张嘴大笑，兴奋感明确。"],
+    "frightened": ["害怕","Frightened. Wide eyes with one small centered pupil each, high worried inner brows, tense open downturned mouth, a small blue sweat drop and short trembling marks.","眼神惊恐、眉嘴紧张，可有冷汗，区别于普通惊讶，无双瞳。"]
+  }
+}

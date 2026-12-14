@@ -1,0 +1,136 @@
+const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)]
+const icons={left:'m15 5-7 7 7 7',right:'m9 5 7 7-7 7',check:'m5 12 4 4L19 6',cross:'m6 6 12 12M18 6 6 18',download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',file:'M6 3h8l5 5v13H6z M13 3v6h6M9 13h7m-7 4h5',layers:'m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5'}
+$$('[data-icon]').forEach(n=>n.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="'+icons[n.dataset.icon]+'"/></svg>'))
+const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const tags={tone:'肤色',hair:'发型',age:'年龄特征',accessory:'配饰',clothes:'服装',prop:'多余元素',anatomy:'五官结构',edge:'画面边缘',neutrality:'非中性',emotion:'情绪不准',symbol:'符号异常',inherited:'锚点遗留',other:'其他'}
+const group={tune:'调试组',check:'验证组',feedback:'反馈组'}
+let data,active,filter='all',page='review',kind='neutral',tag='',meta,queue=[],busy=false,stamp='',timer,seq=0
+const drafts=new Map()
+function notify(s){clearTimeout(timer);$('#toast').hidden=false;$('#toast').textContent=s;timer=setTimeout(()=>$('#toast').hidden=true,3500)}
+async function api(url,body){
+ const response=await fetch(url,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
+ const value=await response.json()
+ if(!response.ok)throw Error(value.error||'请求未完成')
+ return value
+}
+function media(r,part){return '/media/'+r.id+'/'+part}
+function tab(all,selected){$$(all).forEach(b=>b.classList.toggle('on',b===selected))}
+$$('[data-page]').forEach(b=>b.onclick=()=>{page=b.dataset.page;tab('[data-page]',b);$$('main>section').forEach(n=>n.hidden=n.id!==page);if(data)paint()})
+$$('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;tab('[data-filter]',b);if(data)paint()})
+function drawTags(anchor){
+ const options=anchor?['hair','tone','age','accessory','clothes','prop','anatomy','edge','neutrality']:['emotion','accessory','anatomy','symbol','edge','inherited']
+ $('#tags').innerHTML=options.map(key=>'<button data-tag="'+key+'" class="'+(tag===key?'on':'')+'">'+tags[key]+'</button>').join('')
+ $$('[data-tag]').forEach(b=>b.onclick=()=>{
+  tag=tag===b.dataset.tag?'':b.dataset.tag
+  tab('[data-tag]',tag?b:null)
+  $('#reason').focus()
+ })
+}
+function left(useAnchor){
+ $('#left').src=media(active,useAnchor?'anchor':'input')
+ tab('figcaption button',useAnchor?$('#anchor'):$('#original'))
+}
+$('#original').onclick=()=>left(false)
+$('#anchor').onclick=()=>left(true)
+function choose(r){
+ const changed=active?.id!==r?.id
+ if(changed&&active)drafts.set(active.id,{tag,text:$('#reason').value})
+ active=r
+ $('#work').hidden=!r;$('#empty').hidden=!!r
+ const i=queue.indexOf(r)
+ $('#position').textContent=queue.length?(i+1)+' / '+queue.length:'0 / 0'
+ $('#prev').disabled=i<=0;$('#next').disabled=i>=queue.length-1
+ const nextStamp=queue.map(x=>x.id).join(',')
+ if(nextStamp!==stamp){
+  $('#strip').innerHTML=queue.map(x=>'<button data-id="'+x.id+'"><img loading="lazy" src="'+media(x,'result')+'" alt=""><span>'+x.person+'<small>'+x.label+' · v'+x.v+'</small></span></button>').join('')
+  $$('[data-id]').forEach(b=>b.onclick=()=>choose(queue.find(x=>x.id===+b.dataset.id)))
+  stamp=nextStamp
+ }
+ if(!r)return
+ const pick=$('[data-id="'+r.id+'"]')
+ tab('[data-id]',pick)
+ if(!changed)return
+ if(pick)$('#strip').scrollLeft=pick.offsetLeft-$('#strip').offsetLeft-12
+ const draft=drafts.get(r.id)
+ tag=draft?.tag||'';$('#reason').value=draft?.text||''
+ const anchor=r.kind==='neutral'
+ $('#sample').textContent=r.person
+ $('#version').textContent=(anchor?'锚点':'表情')+' v'+r.v
+ $('#save').href=media(r,'pair')
+ $('#anchor').hidden=anchor;left(false)
+ $('#right').src=media(r,'result');$('#output').textContent=anchor?'中性锚点':'表情 · '+r.label
+ $('#type').textContent=group[r.cohort]
+ $('#question').textContent=anchor?'这张锚点可以使用吗？':'「'+r.label+'」表达准确吗？'
+ $('#hint').textContent=anchor?'核对人物特征、衣着和画面完整性。通过后，将用这张锚点生成 15 种表情。':'核对情绪和人物一致性。若问题来自已放行的锚点，请选「锚点遗留」退回整组。'
+ $('#evidence').textContent=r.evidence
+ $('details').open=false
+ drawTags(anchor)
+ $('#author').textContent='';meta=null
+ api(media(r,'meta')).then(m=>{
+  if(r.id!==active?.id)return
+  meta=m
+  $('#author').innerHTML='原图 © '+esc(m.credit)+'　<a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noreferrer">CC BY 2.0</a>'
+ }).catch(()=>notify('读取生成记录失败'))
+}
+function move(delta){const next=queue[queue.indexOf(active)+delta];if(next)choose(next)}
+$('#prev').onclick=()=>move(-1);$('#next').onclick=()=>move(1)
+function popup(title,text,src){
+ $('#dt').textContent=title
+ const content=$('#content');content.className='prose';content.textContent=text
+ if(src){let img=new Image();img.src=src;content.append(img)}
+ $('#dialog').showModal()
+}
+$('.dhead button').onclick=()=>$('#dialog').close()
+$$('.zoom').forEach(b=>b.onclick=()=>popup(active.person+' · '+b.ariaLabel,'',b.querySelector('img').src))
+$('#recipe').onclick=()=>{if(meta)popup(active.person+' · '+active.label+' v'+active.v,(meta.appearance?'固定外观描述\n'+meta.appearance.description+'\n\n':'')+'实际生成提示词\n'+meta.prompt+'\n\n生成图 SHA-256\n'+meta.sha+'\n\n照片来源\n'+meta.credit+' · '+meta.url)}
+function table(headers,rows){
+ return '<table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td class="'+(String(x).length>25?'wrap':'')+'">'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+}
+function panel(title,body){return '<div class="panel"><h2>'+esc(title)+'</h2>'+body+'</div>'}
+function stats(){
+ const label=r=>data.labels[r.kind]+' v'+r.v
+ const rate=(n,d)=>d?n+' / '+d+'  ('+Math.round(100*n/d)+'%)':'—'
+ $('#progress').innerHTML=panel('各版本通过率','<p>已载入 '+data.people+' 个输入。机器通过率按已完成评审的图片计算，人工通过率只计已判定项。验证组的机器意见不用于改写模板。</p><p>'+esc(data.info.tuner||'正在收集评审结果')+'</p>'+table(['目标','样本','机审进度','机器通过','人工通过'],data.stats.map(r=>[label(r),group[r.cohort],r.judged+' / '+r.total,rate(r.ok,r.judged),rate(r.accepted,r.accepted+r.rejected)])))+
+ panel('最近人审',data.history.length?table(['样本','目标','结果','反馈'],data.history.map(r=>[r.person,label(r),r.state==='accepted'?'通过':'退回',r.reason||'—'])):'<p>还没有人工判定。</p>')+
+ panel('机器拦截记录',table(['样本','目标','分类','观察依据','修改建议'],data.failures.map(r=>[r.person,label(r),tags[r.code]||'待核实',r.evidence,r.fix])))
+}
+function library(){
+ $('#kinds').innerHTML=Object.entries(data.labels).map(([k,v])=>'<button data-kind="'+k+'" class="'+(k===kind?'on':'')+'">'+v+'</button>').join('')
+ $$('[data-kind]').forEach(x=>x.onclick=()=>{kind=x.dataset.kind;library()})
+ $('#versions').innerHTML=data.versions.filter(v=>v.kind===kind).map(v=>panel(data.labels[kind]+'  v'+v.v,'<p>'+esc(v.note)+'</p><div class="prose" lang="en">'+esc(v.prompt)+'</div><p>评审要点　'+esc(v.criteria)+'</p><small>SHA-256　'+v.prompt_sha.slice(0,16)+'</small>')).join('')
+}
+function paint(){
+ $('#number').textContent=data.queue.length
+ const c=data.counts,gen=(c.queued||0)+(c.drawing||0),vision=(c.vision||0)+(c.reviewing||0)
+ const live=data.now-Number(data.info.heartbeat||0)<35
+ $('.status').classList.toggle('off',!live||!!data.errors)
+ $('#health').textContent=!live?'后台未连接':data.errors?data.errors+' 项等待重试':gen+vision?'后台运行中':'后台待命'
+ $('#pipeline').innerHTML=['生成中|'+gen,'机审中|'+vision,'待验收|'+data.queue.length,'已通过|'+(c.accepted||0)].map(x=>'<span>'+x.split('|')[0]+'<b>'+x.split('|')[1]+'</b></span>').join('<i>›</i>')
+ const pools={all:data.queue,anchor:data.queue.filter(x=>!x.parent),expression:data.queue.filter(x=>x.parent)}
+ $$('[data-filter]').forEach((b,i)=>b.innerHTML=['全部','锚点','表情'][i]+' <em>'+pools[b.dataset.filter].length+'</em>')
+ queue=pools[filter]
+ choose(queue.find(r=>r.id===active?.id)||queue[0])
+ if(page==='stats')stats()
+ if(page==='library')library()
+}
+async function refresh(){
+ const k=++seq
+ try{const value=await api('/state');if(k===seq){data=value;paint()}}
+ catch(e){$('#health').textContent='连接中断，正在重试';$('.status').classList.add('off')}
+}
+async function decide(action){
+ if(!active||busy)return
+ const r=active,reason=$('#reason').value.trim()
+ if(action==='reject'&&!reason){notify('请写明具体问题，帮助调整通用规则');$('#reason').focus();return}
+ if(action==='reject'&&tag==='inherited'&&!confirm('退回这张锚点，并停止该锚点下其余表情的验收？'))return
+ busy=true;seq++;$('#accept').disabled=$('#reject').disabled=true
+ try{
+  await api('/decision',{id:r.id,sha:r.sha,action,tag:tag||'other',reason})
+  notify(action==='pass'?r.parent?'该表情已通过':'锚点已通过，15 个表情已入队':'退回理由已保存，将用于修订通用模板')
+ }catch(e){notify(e.message)}
+ finally{await refresh();busy=false;$('#accept').disabled=$('#reject').disabled=false}
+}
+$('#accept').onclick=()=>decide('pass');$('#reject').onclick=()=>decide('reject')
+$('#expand').onclick=async()=>{try{const r=await api('/expand',{});notify('已加入 '+r.added+' 个新样本');refresh()}catch(e){notify(e.message)}}
+document.addEventListener('keydown',e=>{if(page==='review'&&!$('#dialog').open&&e.target.tagName!=='TEXTAREA'&&!busy){if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1)}})
+refresh();setInterval(()=>{if(!busy&&!document.hidden)refresh()},5000)
