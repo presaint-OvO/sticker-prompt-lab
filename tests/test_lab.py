@@ -1,6 +1,5 @@
 """Isolated state. No production services, model calls or human decisions."""
 import hashlib
-import json
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -152,6 +151,35 @@ class Lab(unittest.TestCase):
             self.assertTrue(worker.draw())
             self.assertEqual(call.call_args.args[3],{'key':str(i),'sha':sha})
             self.assertEqual(call.call_args.kwargs['expected'],hashlib.sha256(call.call_args.args[2].encode()).hexdigest())
+
+    def test_fresh_checkout_and_fair_queue(self):
+        worker.seed()
+        worker.seed()
+        with s.db(True) as c:
+            self.assertEqual(c.execute('SELECT count(*) FROM jobs').fetchone()[0],16)
+            self.assertEqual(s.current(c,'neutral')['v'],4)
+            self.assertEqual(s.current(c,'neutral')['prompt_sha'],s.read(s.T/'revision-v4.json')['prompt_sha'])
+        s.decide(*self.fake('p0006'),'pass')
+        with patch.object(render,'render',return_value={'key':'test','sha':'test'}) as call:
+            for _ in range(3):
+                self.assertTrue(worker.draw())
+            self.assertEqual([i.args[1] for i in call.call_args_list],['happy','neutral','crying'])
+
+    def test_prompt_editor_is_scoped(self):
+        self.fake(code='tone')
+        with s.db() as c:
+            last,rows,human=tune.plan(c,'neutral')
+            candidate=s.read(s.T/'revision-v4.json')
+            candidate['prompt']=(s.T/'neutral-v4.txt').read_text(encoding='utf8')
+            with patch.object(agent,'ask',return_value=candidate) as call:
+                new,criteria,note=tune.rewrite(last,rows,human)
+                self.assertNotIn('p0001',call.call_args.args[0])
+                self.assertEqual(new.count('{person}'),1)
+                self.assertIn('机器拦截',note)
+                self.assertTrue(criteria)
+                candidate['prompt']=new+' For p0001 only.'
+                with self.assertRaises(ValueError):
+                    tune.rewrite(last,rows,human)
 
 
 if __name__=='__main__':
