@@ -10,6 +10,7 @@ import store as s
 import tune
 import tracking
 import recheck
+import expression_review as er
 
 PORT=int(os.environ.get('LAB_PORT','8792'))
 TAGS=('tone','hair','clothes','age','accessory','prop','anatomy','edge','neutrality','emotion','symbol','inherited','other','')
@@ -29,16 +30,25 @@ def state():
         failures=[dict(r) for r in c.execute("""SELECT id,person,kind,v,code,evidence,fix,cohort FROM jobs
             WHERE state='failed' ORDER BY judged DESC LIMIT 80""")]
         return dict(**s.summary(c),queue=queue,counts=counts,errors=errors,labels=s.LABELS,
+                    expression_review=review_profile(c),
                     rechecks=recheck.listing(c),
                     history=history,failures=failures,people=c.execute('SELECT count(distinct person) FROM jobs').fetchone()[0])
 
 
+def review_profile(c):
+    return dict(version=er.VERSION,rules=er.RULES,targets={
+        k:dict(criteria=er.criteria(s.current(c,k)),
+               calibration=r['rule'] if (r:=recheck.latest_rule(c,k)) else '') for k in er.CUES})
+
+
 def bundle(c):
     versions={k:dict(s.current(c,k)) for k in s.LABELS}
+    for k in er.CUES:
+        versions[k]['criteria']=er.criteria(versions[k])
     return dict(neutral_prompt=versions['neutral']['prompt'],
                 emotions={k:dict(label=s.LABELS[k],prompt=v['prompt']) for k,v in versions.items() if k!='neutral'},
                 anchor_review=(s.T/'anchor-review.md').read_text(encoding='utf8'),
-                expression_review=(s.T/'expression-review.md').read_text(encoding='utf8'),
+                expression_review=er.RULES,expression_review_version=er.VERSION,
                 review_adjustments={k:r['rule'] for k in s.LABELS if (r:=recheck.latest_rule(c,k))},
                 versions=versions,metrics=s.summary(c)['stats'])
 

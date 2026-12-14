@@ -6,6 +6,7 @@ from io import BytesIO
 from PIL import Image
 import store as s
 import recheck
+import expression_review as er
 
 
 def compact(r):
@@ -124,9 +125,12 @@ def trace(i):
             if r['kind']==target['kind']:
                 edit=c.execute("SELECT v FROM edits WHERE source=?",(r['id'],)).fetchone()
                 rule=c.execute('SELECT rule FROM rechecks WHERE id=?',(r['review_rule'],)).fetchone()
-                data.update(reason=r['reason'],tag=r['tag'],fix=r['fix'],evidence=r['evidence'],
+                version=versions[(r['kind'],r['v'])]
+                if r['policy']==er.VERSION or (r['parent'] and not r['code']):
+                    version=dict(version,criteria=er.criteria(version))
+                data.update(reason=r['reason'],tag=r['tag'],fix=r['fix'],evidence=r['evidence'],policy=r['policy'],
                             ruling=rule[0] if rule else None,sha=r['sha'],
-                            revision=versions[(r['kind'],r['v'])],edit=edit[0] if edit else None,
+                            revision=version,edit=edit[0] if edit else None,
                             edit_note=versions[(r['kind'],edit[0])]['note'] if edit else None)
                 chain.append(data)
             else:

@@ -76,6 +76,9 @@ def init():
         CREATE INDEX IF NOT EXISTS job_track ON jobs(person,kind,parent,id);
         """)
         c.execute('BEGIN IMMEDIATE')
+        for table in ('jobs','versions','rechecks'):
+            if 'policy' not in {r[1] for r in c.execute(f'PRAGMA table_info({table})')}:
+                c.execute(f'ALTER TABLE {table} ADD COLUMN policy TEXT')
         cols={r[1] for r in c.execute("PRAGMA table_info(jobs)")}
         for col in ('began','rendered','seen','previous','review_rule'):
             if col not in cols:

@@ -1,5 +1,6 @@
 """Escalate a single unresolved lineage. Keep machine observations immutable."""
 import store as s
+import expression_review as er
 
 
 def collect(c, row=None):
@@ -48,7 +49,7 @@ def detail(ticket_id):
         if not t:
             raise ValueError('本组已处理或已停用，请刷新。')
         rows=attempts(c,t)
-        fields=('id','v','sha','code','evidence','fix','state','reason','judged')
+        fields=('id','v','sha','code','evidence','fix','state','reason','judged','policy')
         last=c.execute("""SELECT tip,direction FROM rechecks WHERE person=? AND kind=? AND parent IS ?
              AND action='guide' ORDER BY id DESC LIMIT 1""",(t['person'],t['kind'],t['parent'])).fetchone()
         return dict(ticket=dict(t),items=[{k:r[k] for k in fields} for r in rows],
@@ -63,7 +64,8 @@ def log(c):
 
 def latest_rule(c,kind):
     return c.execute("""SELECT id,rule FROM rechecks WHERE kind=? AND applied IS NOT NULL
-        ORDER BY applied DESC,id DESC LIMIT 1""",(kind,)).fetchone()
+        AND (kind='neutral' OR policy=?)
+        ORDER BY applied DESC,id DESC LIMIT 1""",(kind,er.VERSION)).fetchone()
 
 
 def decide(ticket_id,action,choice=None,sha=None,direction=''):

@@ -17,6 +17,7 @@ import store as s
 import tracking
 import recheck
 import calibrate
+import expression_review as er
 import tune
 import worker
 
@@ -194,6 +195,67 @@ class Lab(unittest.TestCase):
             export=server.bundle(c)
             self.assertEqual(len(export['emotions']),15)
             self.assertEqual(export['neutral_prompt'].count('{person}'),1)
+
+    def test_expression_profile_covers_all_targets_and_excludes_legacy_limits(self):
+        self.assertEqual(set(er.CUES),set(s.LABELS)-{'neutral'})
+        i,_=self.fake(code='uncertain')
+        with s.db(True) as c:
+            c.execute("""UPDATE versions SET criteria='仅一颗心且与嘴对齐' WHERE kind='kissing'""")
+            c.execute("""UPDATE rechecks SET kind='kissing',action='pick',applied=1,rule='只许一颗心'
+                         WHERE tip=?""",(i,))
+            self.assertIsNone(recheck.latest_rule(c,'kissing'))
+            self.assertEqual(server.bundle(c)['versions']['kissing']['criteria'],er.CUES['kissing'])
+            self.assertNotIn('仅一颗心',str(tune.editor_context(c,s.current(c,'kissing'))))
+            self.assertIn('仅一颗心',s.current(c,'kissing')['criteria'])
+            c.execute("UPDATE rechecks SET policy=?,rule='优先保留吻形' WHERE tip=?",(er.VERSION,i))
+            self.assertEqual(recheck.latest_rule(c,'kissing')['rule'],'优先保留吻形')
+        self.assertEqual(server.state()['expression_review']['version'],er.VERSION)
+
+    def test_whole_expression_style_and_structural_review(self):
+        base=dict(id='1',evidence='微皱眉配合问号，整体可以读出困惑。',reading='compatible',
+                  problem='style',location='',change='',keep='')
+        self.assertEqual(er.result(base)['code'],'ok')
+        self.assertEqual(er.result(base)['fix'],'')
+        with self.assertRaises(ValueError):
+            er.result(dict(base,problem='edge'))
+        fix=dict(base,location='左耳下方',change='沿相邻轮廓补齐白边',keep='微皱眉、问号与配饰')
+        for reading,fault,expected in [('clear','edge','edge'),('compatible','anatomy','anatomy'),
+                ('conflict','none','emotion'),('missing','style','emotion'),
+                ('uncertain','none','uncertain'),('clear','uncertain','uncertain')]:
+            item=er.result(dict(fix,reading=reading,problem=fault))
+            self.assertEqual(item['code'],expected)
+            self.assertIn('左耳下方',item['fix'])
+            self.assertIn('保留微皱眉',item['fix'])
+
+    def test_actual_profile_saved_and_anchor_review_unchanged(self):
+        s.decide(*self.fake(),'pass')
+        i,_=self.fake(kind='confused')
+        with s.db(True) as c:
+            c.execute("UPDATE jobs SET state='vision',code=NULL WHERE id=?",(i,))
+        reply=dict(id=str(i),reading='compatible',problem='style',location='',change='',keep='',
+                   evidence='有皱眉和问号，结合小嘴能读出困惑。')
+        with patch.object(agent,'ask',return_value={'results':[reply]}) as call:
+            self.assertTrue(worker.review())
+            self.assertIn(er.CUES['confused'],call.call_args.args[0])
+            self.assertIn('reading',call.call_args.args[2]['properties']['results']['items']['properties'])
+        trace=tracking.trace(i)['chain'][0]
+        self.assertEqual(trace['policy'],er.VERSION)
+        self.assertEqual(trace['revision']['criteria'],er.CUES['confused'])
+        self.assertEqual(trace['state'],'ready')
+        self.assertIsNone(tracking.trace(trace['parent'])['chain'][0]['policy'])
+
+    def test_committed_vote_still_calibrates_after_branch_retired(self):
+        i,h=self.fake(code='uncertain')
+        t=server.state()['rechecks'][0]['id']
+        recheck.decide(t,'pick',i,h)
+        with s.db(True) as c:
+            s.invalidate(c,i,'表情对照发现锚点遗留问题 · 请核实')
+        with patch.object(agent,'ask',return_value=dict(diagnosis='局部肤色变化符合画风',rule='允许小幅色差且保留身份特征')):
+            self.assertTrue(calibrate.advance())
+        with s.db() as c:
+            self.assertIsNotNone(recheck.latest_rule(c,'neutral'))
+            self.assertFalse(s.approved(c,s.get(c,i)))
+            self.assertFalse(c.execute('SELECT 1 FROM jobs WHERE active').fetchone())
 
     def test_bad_vision_result(self):
         batch=[dict(id='1',kind='neutral',images=[],label='中性',criteria='')]

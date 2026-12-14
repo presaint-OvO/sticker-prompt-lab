@@ -65,7 +65,7 @@ function drawCheck({ticket:t,items,last}){
    '<div class="takehead"><span class="flag '+(r.code==='uncertain'?'vision':'failed')+'">'+esc(issue)+'</span><button class="back" data-enlarge="'+r.id+'">放大</button></div>'+
    (r.reason?'<p class="reason">人工意见　'+esc(r.reason)+'</p>':'')+
    '<p>'+esc(r.evidence)+'</p>'+
-   (r.fix?'<details><summary>当时的修改建议</summary><p>'+esc(r.fix)+'</p></details>':'')+
+  (r.fix?'<details'+(r.policy?' open':'')+'><summary>当时的修改建议</summary><p>'+esc(r.fix)+'</p></details>':'')+
    openLink(r,'提示词与版本链 ›','back')+'</article>'
  }
  const ref=figureOf({id:t.tip},'原始输入','input')+(t.parent?figureOf({id:t.tip},'已放行锚点','anchor'):'')
@@ -132,7 +132,7 @@ async function drawLessons(){
     '<div class="lesson"><a href="#trace/'+(r.choice||r.tip)+'"><img src="/trace/'+(r.choice||r.tip)+'/thumb" alt="查看版本链"></a><div>'+
     (r.direction?'<p><b>修改方向　</b>'+esc(r.direction)+'</p>':'')+
     '<p><b>'+(pick?'当时机审':'最近机审')+'　</b>'+esc(r.evidence)+'</p>'+
-    (r.applied?'<p><b>复盘　</b>'+esc(r.diagnosis)+'</p><p class="calibrated"><b>校准条款　</b>'+esc(r.rule)+'</p>'+
+    (r.applied?'<p><b>复盘　</b>'+esc(r.diagnosis)+'</p><p class="calibrated"><b>'+(r.kind!=='neutral'&&data.expression_review&&r.policy!==data.expression_review.version?'历史校准（已合并到现行标准）':'当时的校准条款')+'　</b>'+esc(r.rule)+'</p>'+
      (r.new_v?'<p>已发布共享提示词 v'+r.new_v+'，重绘已入队。</p>':'<p>仅校准评审，保留已选的图片。</p>'):'<p class="calibrated">反馈已保存，正在等待校准完成。</p>')+
     '</div></div>')
   }).join('')||'<div class="panel">提交复核后，可在这里对照原判、人工反馈与校准后的评审条款。</div>'

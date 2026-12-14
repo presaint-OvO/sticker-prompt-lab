@@ -6,6 +6,7 @@ import time
 import agent
 import store as s
 import recheck
+import expression_review as er
 from render import QA, read
 
 def plan(c,kind):
@@ -27,16 +28,22 @@ def editor_context(c,last):
     """Bounded cross-input memory. Validation diagnoses never enter the editor."""
     kind=last['kind']
     base=dict(last)
+    base['criteria']=er.criteria(last)
     rule=recheck.latest_rule(c,kind)
     base['calibration']=rule['rule'] if rule else ''
     base['past']=[dict(r) for r in c.execute("""SELECT j.v,j.code,j.evidence,v.note
         FROM jobs j JOIN versions v USING(kind,v)
         WHERE j.kind=? AND j.cohort!='check' AND j.state='failed' AND j.v<?
-        ORDER BY j.judged DESC,j.id DESC LIMIT 8""",(kind,last['v']))]
+        AND (j.kind='neutral' OR j.policy=?)
+        ORDER BY j.judged DESC,j.id DESC LIMIT 8""",(kind,last['v'],er.VERSION))]
     base['human']=[r[0] for r in c.execute("""SELECT reason FROM jobs WHERE kind=?
         AND (state='rejected' OR tag='inherited') AND reason!=''
         AND (cohort!='check' OR state='rejected' OR reason NOT LIKE '表情对照发现锚点遗留问题%')
         ORDER BY decided DESC LIMIT 6""",(kind,))]
+    if kind!='neutral':
+        base['human'] += [r[0] for r in c.execute("""SELECT direction FROM rechecks
+            WHERE kind=? AND action='guide' AND direction!=''
+            ORDER BY decided DESC LIMIT 5""",(kind,))]
     return base
 
 
@@ -56,6 +63,8 @@ def rewrite(base,signals,human):
              source='人审退回' if human else '机器拦截',signals=details,
              past_failures=base.get('past',[]),human_notes=base.get('human',[]),
              人工校准优先保留=base.get('calibration','')),ensure_ascii=False)
+    if base['kind']!='neutral':
+        prompt+='\n'+er.context(base['kind'])+'按现行标准解释旧机审，不继承已经取消的门槛。'
     result=agent.ask(prompt,[],agent.obj(prompt=agent.STR,criteria=agent.STR,note=agent.STR))
     return validated(base,result,human)
 
@@ -76,6 +85,8 @@ def install(c,last,signals,version):
         return
     v=last['v']+1
     s.add_version(c,kind,v,*version)
+    if kind!='neutral':
+        c.execute("UPDATE versions SET policy=? WHERE kind=? AND v=?",(er.VERSION,kind,v))
     pending={r['person']:r for r in s.blocked(c,kind)}
     for r in signals:
         c.execute('UPDATE jobs SET used=1 WHERE id=?',(r['id'],))

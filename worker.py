@@ -9,6 +9,7 @@ import agent
 import render
 import store as s
 import recheck
+import expression_review as er
 
 
 def seed():
@@ -75,7 +76,7 @@ def retry(rows,state,ex):
 
 def review():
     with s.db(True) as c:
-        rows=list(c.execute("""SELECT j.*,v.criteria FROM jobs j JOIN versions v USING(kind,v)
+        rows=list(c.execute("""SELECT j.*,v.criteria,v.policy template_policy FROM jobs j JOIN versions v USING(kind,v)
           WHERE active=1 AND state='vision' AND retry<=unixepoch()
           ORDER BY coalesce(j.rendered,j.created),j.id LIMIT 30"""))
         if not rows:
@@ -96,15 +97,17 @@ def review():
                     images.append(s.result_path(parent))
                 images.append(s.result_path(r))
                 rule=recheck.latest_rule(c,r['kind'])
+                criteria=er.criteria(dict(kind=r['kind'],policy=r['template_policy'],criteria=r['criteria']))
                 batch.append(dict(id=r['id'],kind=r['kind'],label=s.LABELS[r['kind']],
-                                  criteria=r['criteria'],images=images,rule=dict(rule) if rule else None))
+                                  criteria=criteria,images=images,rule=dict(rule) if rule else None))
         answers=agent.review(batch)
         with s.db(True) as c:
             for row,ans,item in zip(rows,answers,batch,strict=True):
                 if s.get(c,row['id'])['active']:
                     s.verify(row)
-                    if item['rule']:
-                        c.execute("UPDATE jobs SET review_rule=? WHERE id=?",(item['rule']['id'],row['id']))
+                    c.execute("UPDATE jobs SET review_rule=?,policy=? WHERE id=?",
+                              (item['rule']['id'] if item['rule'] else None,
+                               er.VERSION if row['parent'] else None,row['id']))
                     s.grade(c,row,ans)
                     logging.info('judge %s %s %s',row['person'],row['kind'],ans['code'])
     except Exception as ex:

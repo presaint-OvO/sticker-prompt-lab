@@ -156,7 +156,8 @@ function drawTrace(d){
  '<div class="panel notes"><div class="reasons">'+card(current.reason?(inherited?'锚点遗留问题':'人工退回原因'):'评审依据',text)+card('修改建议',suggestion)+'</div>'+parentInfo+
  (current.reason?'<p>当时的机器判断　'+esc(current.evidence)+'</p>':'')+notes+revisions+
  (r.ruling?'<p>当时采用的人工校准条款　'+esc(r.ruling)+'</p>':'')+
- '<details><summary>查看选中版本的完整提示词与评审条款</summary><p>'+esc(r.revision.prompt)+'</p><p>'+esc(r.revision.criteria)+'</p></details></div>'+
+ '<details><summary>查看选中版本的完整提示词与评审条款</summary><p>'+esc(r.revision.prompt)+'</p><p>'+esc(r.revision.criteria)+'</p>'+
+ (r.policy&&r.policy===data.expression_review?.version?'<p>'+esc(data.expression_review.rules)+'</p>':'')+'</details></div>'+
  panel('该图的版本链','<p>从左到右按生成顺序。点选任意版本，查看相邻结果。</p><div class="snapshots">'+strip(d.chain,false)+'</div>')+
  (related.length?panel('同一人物的关联图','<p>包含各版锚点和当前锚点衍生的其他表情。</p><div class="snapshots related">'+strip(related,true)+'</div>'):'')
  $$('#trace details').forEach((n,i)=>n.open=expanded[i]||false)

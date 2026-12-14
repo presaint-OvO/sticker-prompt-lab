@@ -8,6 +8,7 @@ import agent
 import recheck
 import store as s
 import tune
+import expression_review as er
 
 
 def learn(ticket,base,items,previous):
@@ -21,11 +22,16 @@ rule 为此目标更新后完整的通用校准条款（不超过300字）。保
 给出可接受范围、仍须拦截的反例和需要人工判断的边界。不得写入编号、路径、姓名及个体独有描述。"""
     if picking:
         r=next(r for r in items if r['id']==ticket['choice'])
-        s.verify(r)
+        # A later branch retirement must not make a committed vote unreadable.
+        # Reading its immutable evidence here grants no permission to draw from it.
+        if s.digest(s.result_path(r))!=r['sha']:
+            raise ValueError('复核图片哈希不匹配')
         with s.db() as c:
             parent=s.get(c,r['parent']) if r['parent'] else None
         images=[s.result_path(parent or r).parent/'input.png']
         if parent:
+            if s.digest(s.result_path(parent))!=parent['sha']:
+                raise ValueError('复核锚点哈希不匹配')
             images.append(s.result_path(parent))
         images.append(s.result_path(r))
         items=[r]
@@ -38,10 +44,14 @@ rule 为此目标更新后完整的通用校准条款（不超过300字）。保
 英文共享生图 prompt、中文通用判据 criteria 和简短中文修改说明 note。仅小幅修改相关部分并保留其他目标。
 prompt 须与当前版本不同，60至160个英文单词。若有 {person} 保留恰好一次，其余情况禁止插值；
 锚点以图一为身份图二为画风，表情只参考放行锚点。描述跨人物可复用的条件，避免把个例写死。"""
-    data=dict(target=s.LABELS[base['kind']],criteria=base['criteria'],prior_rule=previous,
+    message+='\n'+er.context(base['kind'])
+    if base['kind']!='neutral':
+        message+='历史判据只用于解释当时的拦截。复盘时把个例抽象成通用允许范围，不逐个枚举新例外。'
+    data=dict(target=s.LABELS[base['kind']],criteria=er.criteria(base),prior_rule=previous,
               direction=ticket['direction'],current_prompt=base['prompt'],
               attempts=[dict(v=r['v'],reason=r['evidence'],verdict=r['code'],fix=r['fix'],
-                             human=r['reason'],then_criteria=r['then_criteria']) for r in items[-8:]])
+                             human=r['reason'] if r['tag']!='inherited' else '',then_criteria=r['then_criteria'])
+                        for r in items[-8:]])
     result=agent.ask(message+json.dumps(data,ensure_ascii=False),images,agent.obj(**fields))
     rule=result['rule'].strip()
     diagnosis=result['diagnosis'].strip()
@@ -74,9 +84,10 @@ def advance():
     try:
         diagnosis,rule,revision=learn(t,base,items,prior['rule'] if prior else '')
         with s.db(True) as c:
-            changed=c.execute("""UPDATE rechecks SET diagnosis=?,rule=?,applied=unixepoch(),new_v=?
+            changed=c.execute("""UPDATE rechecks SET diagnosis=?,rule=?,applied=unixepoch(),new_v=?,policy=?
                 WHERE id=? AND action=? AND applied IS NULL""",
-                (diagnosis,rule,base['v']+1 if revision else None,t['id'],t['action'])).rowcount
+                (diagnosis,rule,base['v']+1 if revision else None,
+                 er.VERSION if kind!='neutral' else None,t['id'],t['action'])).rowcount
             if changed:
                 if revision:
                     if s.current(c,kind)['v']!=base['v']:

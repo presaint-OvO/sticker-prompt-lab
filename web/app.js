@@ -99,7 +99,14 @@ function stats(){
 function library(){
  $('#kinds').innerHTML=Object.entries(data.labels).map(([k,v])=>'<button data-kind="'+k+'" class="'+(k===kind?'on':'')+'">'+v+'</button>').join('')
  $$('[data-kind]').forEach(x=>x.onclick=()=>{kind=x.dataset.kind;library()})
- $('#versions').innerHTML=data.versions.filter(v=>v.kind===kind).map(v=>panel(data.labels[kind]+'  v'+v.v,'<p>'+esc(v.note)+'</p><div class="prose" lang="en">'+esc(v.prompt)+'</div><p>评审要点　'+esc(v.criteria)+'</p><small>SHA-256　'+v.prompt_sha.slice(0,16)+'</small>')).join('')
+ const profile=data.expression_review,rule=profile?.targets[kind]
+ const expanded=$('#versions details')?.open
+ const activeRule=rule?panel(data.labels[kind]+' · 现行评审标准',
+  '<p>结合表情和符号整体判断。眉形、符号对齐和个数可以变化，主体白边必须完整。</p>'+
+  '<p class="calibrated">'+esc(rule.criteria)+'</p>'+(rule.calibration?'<p>近期人工校准　'+esc(rule.calibration)+'</p>':'')+
+  '<details><summary>查看完整表情评审规范</summary><p>'+esc(profile.rules)+'</p></details>'):''
+ $('#versions').innerHTML=activeRule+data.versions.filter(v=>v.kind===kind).map(v=>panel(data.labels[kind]+'  v'+v.v,'<p>'+esc(v.note)+'</p><div class="prose" lang="en">'+esc(v.prompt)+'</div><p>'+(rule&&v.policy!==profile.version?'历史判据（已替换）':'版本评审要点')+'　'+esc(v.criteria)+'</p><small>SHA-256　'+v.prompt_sha.slice(0,16)+'</small>')).join('')
+ if(expanded&&rule)$('#versions details').open=true
 }
 function paint(){
  $('#number').textContent=data.queue.length
