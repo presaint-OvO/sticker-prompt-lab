@@ -4,6 +4,7 @@ $$('[data-icon]').forEach(n=>n.insertAdjacentHTML('afterbegin','<svg aria-hidden
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const tags={tone:'肤色',hair:'发型',age:'年龄特征',accessory:'配饰',clothes:'服装',prop:'多余元素',anatomy:'五官结构',edge:'画面边缘',neutrality:'非中性',emotion:'情绪不准',symbol:'符号异常',inherited:'锚点遗留',other:'其他'}
 const group={tune:'调试组',check:'验证组',feedback:'反馈组'}
+tags.duplicate='重复图片'
 let data,active,filter='all',page='review',kind='neutral',tag='',meta,queue=[],busy=false,stamp='',timer,seq=0
 const drafts=new Map()
 function notify(s){clearTimeout(timer);$('#toast').hidden=false;$('#toast').textContent=s;timer=setTimeout(()=>$('#toast').hidden=true,3500)}
@@ -15,7 +16,6 @@ async function api(url,body){
 }
 function media(r,part){return '/media/'+r.id+'/'+part}
 function tab(all,selected){$$(all).forEach(b=>b.classList.toggle('on',b===selected))}
-$$('[data-page]').forEach(b=>b.onclick=()=>{page=b.dataset.page;tab('[data-page]',b);$$('main>section').forEach(n=>n.hidden=n.id!==page);if(data)paint()})
 $$('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;tab('[data-filter]',b);if(data)paint()})
 function drawTags(anchor){
  const options=anchor?['hair','tone','age','accessory','clothes','prop','anatomy','edge','neutrality']:['emotion','accessory','anatomy','symbol','edge','inherited']
@@ -57,6 +57,7 @@ function choose(r){
  $('#sample').textContent=r.person
  $('#version').textContent=(anchor?'锚点':'表情')+' v'+r.v
  $('#save').href=media(r,'pair')
+ $('#lineage').href='#trace/'+r.id
  $('#anchor').hidden=anchor;left(false)
  $('#right').src=media(r,'result');$('#output').textContent=anchor?'中性锚点':'表情 · '+r.label
  $('#type').textContent=group[r.cohort]
@@ -83,16 +84,17 @@ function popup(title,text,src){
 $('.dhead button').onclick=()=>$('#dialog').close()
 $$('.zoom').forEach(b=>b.onclick=()=>popup(active.person+' · '+b.ariaLabel,'',b.querySelector('img').src))
 $('#recipe').onclick=()=>{if(meta)popup(active.person+' · '+active.label+' v'+active.v,(meta.appearance?'固定外观描述\n'+meta.appearance.description+'\n\n':'')+'实际生成提示词\n'+meta.prompt+'\n\n生成图 SHA-256\n'+meta.sha+'\n\n照片来源\n'+meta.credit+' · '+meta.url)}
-function table(headers,rows){
- return '<table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td class="'+(String(x).length>25?'wrap':'')+'">'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+function table(headers,rows,links=[]){
+ const cell=(x,i,j)=>j===0&&links[i]?.id?openLink(links[i],esc(x)+' ›','back'):esc(x)
+ return '<table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map((row,i)=>'<tr>'+row.map((x,j)=>'<td class="'+(String(x).length>25?'wrap':'')+'">'+cell(x,i,j)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
 }
 function panel(title,body){return '<div class="panel"><h2>'+esc(title)+'</h2>'+body+'</div>'}
 function stats(){
  const label=r=>data.labels[r.kind]+' v'+r.v
  const rate=(n,d)=>d?n+' / '+d+'  ('+Math.round(100*n/d)+'%)':'—'
  $('#progress').innerHTML=panel('各版本通过率','<p>已载入 '+data.people+' 个输入。机器通过率按已完成评审的图片计算，人工通过率只计已判定项。验证组的机器意见不用于改写模板。</p><p>'+esc(data.info.tuner||'正在收集评审结果')+'</p>'+table(['目标','样本','机审进度','机器通过','人工通过'],data.stats.map(r=>[label(r),group[r.cohort],r.judged+' / '+r.total,rate(r.ok,r.judged),rate(r.accepted,r.accepted+r.rejected)])))+
- panel('最近人审',data.history.length?table(['样本','目标','结果','反馈'],data.history.map(r=>[r.person,label(r),r.state==='accepted'?'通过':'退回',r.reason||'—'])):'<p>还没有人工判定。</p>')+
- panel('机器拦截记录',table(['样本','目标','分类','观察依据','修改建议'],data.failures.map(r=>[r.person,label(r),tags[r.code]||'待核实',r.evidence,r.fix])))
+ panel('最近人审',data.history.length?table(['样本','目标','结果','反馈'],data.history.map(r=>[r.person,label(r),r.tag==='inherited'?'锚点遗留':r.state==='accepted'?'通过':'退回',r.reason||'—']),data.history):'<p>还没有人工判定。</p>')+
+ panel('机器拦截记录','<p><a href="#issues" class="back">查看全部拦截图和修改记录 ›</a></p>'+table(['样本','目标','分类','观察依据','修改建议'],data.failures.map(r=>[r.person,label(r),tags[r.code]||'待核实',r.evidence,r.fix]),data.failures))
 }
 function library(){
  $('#kinds').innerHTML=Object.entries(data.labels).map(([k,v])=>'<button data-kind="'+k+'" class="'+(k===kind?'on':'')+'">'+v+'</button>').join('')
@@ -105,7 +107,7 @@ function paint(){
  const live=data.now-Number(data.info.heartbeat||0)<35
  $('.status').classList.toggle('off',!live||!!data.errors)
  $('#health').textContent=!live?'后台未连接':data.errors?data.errors+' 项等待重试':gen+vision?'后台运行中':'后台待命'
- $('#pipeline').innerHTML=['生成中|'+gen,'机审中|'+vision,'待验收|'+data.queue.length,'已通过|'+(c.accepted||0)].map(x=>'<span>'+x.split('|')[0]+'<b>'+x.split('|')[1]+'</b></span>').join('<i>›</i>')
+ $('#pipeline').innerHTML=['排队|'+(c.queued||0),'生成|'+(c.drawing||0),'机审|'+(c.reviewing||0),'待验收|'+data.queue.length,'已通过|'+(c.accepted||0)].map(x=>'<span>'+x.split('|')[0]+'<b>'+x.split('|')[1]+'</b></span>').join('<i>›</i>')
  const pools={all:data.queue,anchor:data.queue.filter(x=>!x.parent),expression:data.queue.filter(x=>x.parent)}
  $$('[data-filter]').forEach((b,i)=>b.innerHTML=['全部','锚点','表情'][i]+' <em>'+pools[b.dataset.filter].length+'</em>')
  queue=pools[filter]
@@ -115,7 +117,7 @@ function paint(){
 }
 async function refresh(){
  const k=++seq
- try{const value=await api('/state');if(k===seq){data=value;paint()}}
+ try{const value=await api('/state');if(k===seq){const initial=!data;data=value;paint();if(initial&&typeof loadActivity==='function')loadActivity()}}
  catch(e){$('#health').textContent='连接中断，正在重试';$('.status').classList.add('off')}
 }
 async function decide(action){

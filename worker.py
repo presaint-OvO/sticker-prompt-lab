@@ -3,6 +3,8 @@ import logging
 import threading
 import time
 import traceback
+import os
+import uuid
 import agent
 import render
 import store as s
@@ -24,27 +26,37 @@ def seed():
 
 def draw():
     with s.db(True) as c:
-        last=c.execute("SELECT val FROM info WHERE k='last_draw'").fetchone()
-        next_anchor=int(last is not None and last[0]!='neutral')
+        if (s.DATA/'stop-worker').exists():
+            return False
+        info=dict(c.execute("SELECT k,val FROM info"))
+        tick=int(info.get('tick',0))
+        # Four expression slots then one anchor slot, borrowing any unused slots.
+        # Alternate new subjects and retries. FIFO within a lane prevents starvation.
+        next_anchor=int(tick%5==4)
+        want_retry=int(tick%2==0)
         row=c.execute("""SELECT j.*,v.prompt,v.prompt_sha FROM jobs j JOIN versions v USING(kind,v)
            WHERE j.state='queued' AND j.active=1 AND j.retry<=unixepoch()
-           ORDER BY ((j.kind='neutral')=? ) DESC,
-             CASE WHEN j.parent IS NULL THEN 0 ELSE
-              (SELECT count(*) FROM jobs other WHERE other.parent=j.parent AND other.key IS NOT NULL) END,
-             j.id LIMIT 1""",(next_anchor,)).fetchone()
+           AND NOT EXISTS(SELECT 1 FROM jobs a WHERE a.active AND a.kind=j.kind
+                  AND a.person=j.person AND a.state IN ('accepted','ready'))
+           ORDER BY ((j.kind='neutral')=?) DESC, ((j.previous IS NOT NULL)=?) DESC,
+             j.id LIMIT 1""",(next_anchor,want_retry)).fetchone()
         if not row:
             return False
+        s.put(c,'tick',tick+1)
         s.put(c,'last_draw',row['kind'])
-        c.execute("UPDATE jobs SET state='drawing' WHERE id=?",(row['id'],))
+        c.execute("UPDATE jobs SET state='drawing',began=unixepoch(),error=NULL WHERE id=?",(row['id'],))
+    def on_key(key):
+        with s.db(True) as c:
+            c.execute("UPDATE jobs SET key=? WHERE id=?",(key,row['id']))
     try:
         with s.db() as c:
             parent=s.anchor(c,row)
             if parent:
                 parent=dict(key=parent['key'],sha=parent['sha'])
         logging.info('render %s %s v%s',row['person'],row['kind'],row['v'])
-        result=render.render(row['person'],row['kind'],row['prompt'],parent,expected=row['prompt_sha'])
+        result=render.render(row['person'],row['kind'],row['prompt'],parent,expected=row['prompt_sha'],on_key=on_key)
         with s.db(True) as c:
-            c.execute("""UPDATE jobs SET state='vision',key=?,sha=?,error=NULL,retry=0,tries=0
+            c.execute("""UPDATE jobs SET state='vision',key=?,sha=?,error=NULL,retry=0,tries=0,rendered=unixepoch()
                 WHERE id=? AND active=1""",(result['key'],result['sha'],row['id']))
     except Exception as ex:
         retry([row],'queued',ex)
@@ -56,7 +68,7 @@ def retry(rows,state,ex):
     with s.db(True) as c:
         for row in rows:
             pause=min(600,30*2**min(5,row['tries']))
-            c.execute('UPDATE jobs SET state=?,error=?,tries=tries+1,retry=unixepoch()+? WHERE id=?',
+            c.execute('UPDATE jobs SET state=?,error=?,tries=tries+1,retry=unixepoch()+? WHERE id=? AND active',
                       (state,str(ex)[:500],pause,row['id']))
 
 
@@ -64,13 +76,13 @@ def review():
     with s.db(True) as c:
         rows=list(c.execute("""SELECT j.*,v.criteria FROM jobs j JOIN versions v USING(kind,v)
           WHERE active=1 AND state='vision' AND retry<=unixepoch()
-          ORDER BY id LIMIT 4"""))
+          ORDER BY coalesce(j.rendered,j.created),j.id LIMIT 30"""))
         if not rows:
             return False
-        rows=[r for r in rows if (r['kind']=='neutral')==(rows[0]['kind']=='neutral')]
+        rows=[r for r in rows if (r['kind']=='neutral')==(rows[0]['kind']=='neutral') and r['tries']==rows[0]['tries']][:4]
         if rows[0]['tries']:
             rows=rows[:1]
-        c.executemany("UPDATE jobs SET state='reviewing' WHERE id=?",[(r['id'],) for r in rows])
+        c.executemany("UPDATE jobs SET state='reviewing',seen=unixepoch(),error=NULL WHERE id=?",[(r['id'],) for r in rows])
     try:
         batch=[]
         with s.db() as c:
@@ -97,10 +109,10 @@ def review():
 
 
 def cycle(fn):
-    while True:
+    while not (s.DATA/'stop-worker').exists():
         try:
             if not fn():
-                time.sleep(3)
+                time.sleep(1.5)
         except Exception:
             logging.error(traceback.format_exc())
             time.sleep(30)
@@ -111,18 +123,27 @@ def run(tune=None):
     with lock(s.DATA/'worker.lock'):
         s.init()
         seed()
+        if not (s.DATA/'instance.json').exists():
+            from renderer.storage import write
+            write(s.DATA/'instance.json',{'id':uuid.uuid4().hex[:12]})
         with s.db(True) as c:
             c.execute("UPDATE jobs SET state='queued' WHERE state='drawing'")
             c.execute("UPDATE jobs SET state='vision' WHERE state='reviewing'")
-        workers=[draw,review,review]
+            # The exclusive process lock guarantees old editing claims are orphaned.
+            c.execute("DELETE FROM tuning WHERE retry=0")
+            c.execute("""UPDATE jobs AS j SET active=0 WHERE state='queued' AND EXISTS(
+                SELECT 1 FROM jobs a WHERE a.active AND a.kind=j.kind AND a.person=j.person
+                AND a.state IN ('accepted','ready'))""")
+            s.put(c,'deployed',int(time.time()))
+        workers=[draw]*max(1,min(int(os.environ.get('LAB_RENDER_SLOTS','3')),5))+[review,review]
         if tune:
-            workers.append(tune)
+            workers.extend([tune,tune])
         for fn in workers:
             threading.Thread(target=cycle,args=(fn,),daemon=True).start()
         while not (s.DATA/'stop-worker').exists():
             with s.db(True) as c:
                 s.put(c,'heartbeat',int(time.time()))
-            time.sleep(8)
+            time.sleep(3)
         with s.db(True) as c:
             s.put(c,'heartbeat',0)
 

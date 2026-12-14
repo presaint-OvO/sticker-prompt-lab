@@ -26,6 +26,13 @@ def ask(text, images, schema):
                 '--skip-git-repo-check','-s','read-only','--disable','shell_tool','--disable','apps',
                 '--disable','plugins','--disable','multi_agent','-c','model_reasoning_effort="medium"',
                 '--output-schema',str(spec),'-o',str(out)]
+        # Use the same signed-in OpenAI account over HTTPS. The shared host's
+        # WebSocket handshake repeatedly times out before the CLI falls back.
+        for setting in ('model_provider="review_http"', 'model_providers.review_http.name="OpenAI"',
+                        'model_providers.review_http.requires_openai_auth=true',
+                        'model_providers.review_http.supports_websockets=false',
+                        'model_providers.review_http.wire_api="responses"'):
+            args.extend(['-c',setting])
         for path in images:
             args.extend(['-i',str(path.resolve())])
         proc = subprocess.run([*args,'-'], cwd=tmp, input=text.encode(), capture_output=True,

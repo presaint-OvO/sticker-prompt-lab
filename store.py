@@ -52,7 +52,22 @@ def init():
           AND kind='neutral' AND state='accepted' AND active=1 AND code='ok')
          BEGIN SELECT RAISE(ABORT,'Missing approved parent'); END;
         CREATE TABLE IF NOT EXISTS info(k TEXT PRIMARY KEY, val TEXT);
+        CREATE TABLE IF NOT EXISTS edits(source INTEGER PRIMARY KEY REFERENCES jobs(id),
+            kind TEXT,v INTEGER,at INTEGER DEFAULT (unixepoch()));
+        CREATE TABLE IF NOT EXISTS tuning(kind TEXT PRIMARY KEY,v INTEGER,started INTEGER,
+            ids TEXT, retry INTEGER DEFAULT 0,error TEXT);
+        CREATE INDEX IF NOT EXISTS job_queue ON jobs(active,state,retry);
+        CREATE INDEX IF NOT EXISTS job_track ON jobs(person,kind,parent,id);
         """)
+        c.execute('BEGIN IMMEDIATE')
+        cols={r[1] for r in c.execute("PRAGMA table_info(jobs)")}
+        for col in ('began','rendered','seen','previous'):
+            if col not in cols:
+                c.execute(f'ALTER TABLE jobs ADD COLUMN {col} INTEGER')
+        c.execute("""UPDATE jobs AS j SET previous=(SELECT max(old.id) FROM jobs old
+                     WHERE old.person=j.person AND old.kind=j.kind AND old.id<j.id
+                     AND old.state IN ('failed','rejected') AND old.parent IS j.parent)
+                     WHERE j.previous IS NULL AND j.v>1""")
         for kind,(label,detail,rules) in SPEC['items'].items():
             add_version(c,kind,1,detail+' '+SPEC['common'],rules,'初版表情模板')
         for v,file,note in [(1,'neutral.txt','固定文字 · 外观要素枚举'),(2,'neutral-v2.txt','固定文字 · 去除胡须与发量暗示')]:
@@ -74,10 +89,19 @@ def current(c,k):
     return c.execute('SELECT * FROM versions WHERE kind=? ORDER BY v DESC LIMIT 1',(k,)).fetchone()
 
 
-def enqueue(c,person,k,cohort,parent=None,v=None):
+def enqueue(c,person,k,cohort,parent=None,v=None,previous=None):
     v = v or current(c,k)['v']
-    c.execute('INSERT OR IGNORE INTO jobs(person,kind,v,cohort,parent) VALUES(?,?,?,?,?)',
-              (person,k,v,cohort,parent))
+    c.execute('INSERT OR IGNORE INTO jobs(person,kind,v,cohort,parent,previous) VALUES(?,?,?,?,?,?)',
+              (person,k,v,cohort,parent,previous))
+
+
+def blocked(c,kind):
+    """One failed attempt per still-open target, excluding released or already retried work."""
+    return list(c.execute("""SELECT j.* FROM jobs j WHERE j.kind=? AND j.active AND
+        j.state IN ('failed','rejected') AND NOT EXISTS (
+        SELECT 1 FROM jobs x WHERE x.person=j.person AND x.kind=j.kind AND x.active
+        AND (x.state IN ('accepted','ready') OR (x.parent IS j.parent AND x.id>j.id)))
+        ORDER BY j.state='rejected' DESC,coalesce(j.decided,j.judged),j.id""",(kind,)))
 
 
 def result_path(row):
@@ -128,6 +152,9 @@ def decide(job_id,sha,action,reason='',tag=''):
         passed = action=='pass'
         c.execute('UPDATE jobs SET state=?,reason=?,tag=?,decided=unixepoch() WHERE id=?',
                   ('accepted' if passed else 'rejected','' if passed else reason,'' if passed else tag,job_id))
+        if passed:
+            c.execute("""UPDATE jobs SET active=0 WHERE person=? AND kind=? AND state='queued'""",
+                      (row['person'],row['kind']))
         c.execute("""UPDATE jobs SET active=0 WHERE person=? AND kind=? AND id!=?
                      AND state='ready' AND (v<=? OR ?)""",
                   (row['person'],row['kind'],job_id,row['v'],passed))
@@ -141,11 +168,17 @@ def decide(job_id,sha,action,reason='',tag=''):
 
 def grade(c,row,ans):
     code=ans['code']
+    if code=='ok' and c.execute("""SELECT 1 FROM jobs WHERE person=? AND kind=?
+                AND state='rejected' AND sha=?""",(row['person'],row['kind'],row['sha'])).fetchone():
+        # A deterministic model may reproduce a rejected image byte-for-byte.
+        # Do not resurface it or strand the target as a completed regression.
+        code='duplicate'
+        ans=dict(evidence='与已人工退回的图片完全相同。',fix='结合人工反馈，改动导致重复结果的动作或构图指令。')
     state='failed' if code!='ok' else 'ready'
     if state=='ready':
         prior=c.execute("""SELECT 1 FROM jobs WHERE person=? AND kind=? AND
-            ((active=1 AND state='accepted') OR (state='rejected' AND sha=?)
-              OR (active=1 AND state='ready' AND v>?))""",(row['person'],row['kind'],row['sha'],row['v'])).fetchone()
+            ((active=1 AND state='accepted') OR (active=1 AND state='ready' AND v>?))""",
+            (row['person'],row['kind'],row['v'])).fetchone()
         if prior:
             state='probe'
     c.execute("""UPDATE jobs SET state=?,code=?,evidence=?,fix=?,judged=unixepoch(),error=NULL,retry=0
@@ -161,6 +194,7 @@ def put(c,k,value):
 def summary(c):
     stats=[dict(r) for r in c.execute("""SELECT kind,v,cohort,count(*) total,count(code) judged,
         sum(case when code='ok' then 1 else 0 end) ok,sum(state='accepted') accepted,
-        sum(state='rejected') rejected FROM jobs GROUP BY kind,v,cohort ORDER BY kind,v DESC,cohort""")]
+        sum(state='rejected') rejected FROM jobs WHERE active=1 OR code IS NOT NULL
+        GROUP BY kind,v,cohort ORDER BY kind,v DESC,cohort""")]
     return dict(stats=stats,versions=[dict(x) for x in c.execute('SELECT * FROM versions ORDER BY kind,v DESC')],
                 info=dict(c.execute('SELECT k,val FROM info')), now=int(time.time()))

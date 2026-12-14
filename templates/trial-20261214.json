@@ -1,0 +1,101 @@
+{
+  "captured": "2026-12-14T14:57:12",
+  "versions": {
+    "neutral": {
+      "v": 17,
+      "prompt": "Draw a recognizable neutral anime chibi sticker. {person} Image 1 alone defines identity. Preserve age-specific facial contours, feature proportions and neck structure. Match skin depth and warmth under equal lighting without lightening. In monochrome preserve skin-to-garment contrast direction and strength. First lock visible headwear silhouettes, placement and overlaps. Draw hair only where visible, preserving ear exposure. Match hair color, length, curl, outline, tips, local density, scalp exposure, hairline, parting and fringe direction per side. Never fill sparse areas. Preserve facial and gray hair distribution and density. Retain all and only visible worn items, matching count, scale, shape, thickness and placement per side. Preserve neckline, openings, layers and strap widths. Image 2 guides only chibi proportions, eye placement, fine outlines and soft cel shading. Center complete upright frontal head, minimal white margin. Relaxed brows and shoulders, arms down, large layered open eyes where visible, tiny glints, closed smile. Very short neck, minimal chest, upper-sleeve crop. Seamlessly remove hands, props, cables and lettering. Continuous white die-cut border, pure white background, subtle gray shadow.",
+      "criteria": "对照图1核脸型五官比例、年龄面颈结构。同光核肤色深浅冷暖，禁漂白褪暖，黑白照核肤衣明暗次序反差。先核头部穿戴轮廓位置遮挡及露耳范围，禁漏画或补发替代。核发色长短卷度、轮廓发尾、分区疏密露皮、发际分缝、逐侧露额刘海走向遮眼，禁补密补隐发。核胡须灰发分布疏密。逐侧核穿戴数量大小形态粗细位置，禁增漏。核叠层领型开合肩带宽。图2仅画风。放松闭口笑，去手道具线缆残字，补形自然。",
+      "prompt_sha": "c3db9fbc10fa4e0fad689a7409ab819976d7dee241bdbbfbc58418248fd4a2f7"
+    },
+    "happy": {
+      "v": 8,
+      "prompt": "Edit only the facial expression of this single chibi sticker anchor. Exclude all existing accessories and the areas they obscure from the edit. Preserve each accessory’s count, structure, placement, color, coverage and opacity exactly. Apply upward closed-eye arcs only to visible eyes. Never expose hidden eyes to show joy. Lift the visible cheeks and open a broad U-shaped laughing mouth with a curved pink tongue. Preserve the original hair, skin, face silhouette, outfit and crop. Leave the surrounding white field completely blank, without bubbles, symbols or decorative marks. Preserve the clean unbroken white cutline and soft shadow.",
+      "criteria": "逐项对照锚点，原有配饰的数量、结构、位置、颜色、遮挡范围及透明度须完全一致，任何缺失、移位、淡化或露出原被遮挡的眼部均不通过。可见眼部须弯闭上扬，可见面颊抬起，宽U形张嘴大笑，弧形粉舌清晰。眼部被遮挡时须凭可见面颊和嘴形明确辨认开心。周围留白无气泡、圆点、符号或抽象饰物。",
+      "prompt_sha": "22df9e09a72a09376948e7ae535ff79040b30206c29131f22692ec4990556fae"
+    },
+    "crying": {
+      "v": 8,
+      "prompt": "Edit only the facial expression of this single chibi sticker. Show sobbing with raised inner brows, a wavy frown and two blue tear streams running down the cheeks. Draw tears on the skin, then preserve all existing foreground accessories over them. If lenses are present, retain their original tint and opacity. Tears behind lenses must be no more visible than the eyes and invisible behind fully opaque areas. Preserve both lower rims as continuous, uninterrupted foreground strokes. Begin clearly visible blue streams just below the rims on exposed skin. Preserve the original hair, skin, face silhouette, outfit, crop, accessory count, placement and colors, clean unbroken white cutline and soft shadow.",
+      "criteria": "眉头上提、嘴角波浪状下弯，哭泣明确，双侧露出脸颊均有清晰蓝色泪流。若有镜片，逐侧对照锚点检查色泽与遮光程度，泪水须在镜片及镜框后，镜片内泪水可见度不得高于眼睛，完全遮眼处不得见泪。两侧下框完整连续，逐一检查泪流交界处，无蓝色覆盖或断框，清晰泪流仅见于下框以下裸露皮肤。其余外观、配饰、构图及白边阴影不变。",
+      "prompt_sha": "405c13e01bb6256af2db92589a3276d49004a6cf3d9c999fe739d9773f9b62e5"
+    },
+    "angry": {
+      "v": 4,
+      "prompt": "Furious. Slant brows sharply down toward the nose, narrow the eyes, bare a simple band of clenched teeth. Keep all red accents off the face and leave the area around the mouth spotless. Edit only the facial expression of this chibi sticker. Freeze everything else exactly: original hair, skin, face silhouette, outfit, crop and all worn accessories. Keep the same number, placement, color and opacity of every existing accessory. Preserve the clean unbroken white cutline and soft shadow.",
+      "criteria": "怒眉收紧、咬牙。嘴角不能有血色碎片，保持配饰数量与位置，不新增镜框。",
+      "prompt_sha": "a07230a694e73df35d24d0770edf5f42e5d4c42aa64841c394630fe58989e2cd"
+    },
+    "loving": {
+      "v": 7,
+      "prompt": "Edit the facial expression of the supplied chibi sticker anchor to convey affection. Lift one cheek and curve the mouth into a sweet, warm smile. If either eye is covered by an accessory, exclude the entire eye area from editing and express affection through the cheek and mouth alone. Only when both eyes are unobstructed, wink with one eye and leave the other unchanged. Preserve any existing eyewear exactly, including its position, shape, lens fill, opacity and coverage on each side. Add two tiny pink hearts away from the cheek. Keep the original hair, skin, face silhouette, outfit, crop, accessory count and placement, clean unbroken white cutline and soft shadow.",
+      "criteria": "爱意清晰可读。双眼无遮挡时仅单眼眨起，另一眼保持原状；任一眼被配饰覆盖时，整个眼区保持原状，由提颊与微笑传情。逐侧对照锚点，配饰数量、位置、轮廓、内部填色、深浅、透明度及遮挡范围均须一致。增删配饰、仅留边框、局部淡化、露出原被遮挡的五官或补画隐藏眼部均不合格。",
+      "prompt_sha": "6b2a1e13a65ece630c849b4393f32d69b0805d4aeb8521388d3545627c596cde"
+    },
+    "shy": {
+      "v": 7,
+      "prompt": "Edit only the facial expression of this single chibi sticker anchor to show gentle bashfulness at first glance. Give both cheeks a soft natural blush. Draw the closed mouth as one short, shallow U-shaped curve with a centered low point and equally raised, unhooked ends. Keep visible brows softly arched and spaced apart, with a smooth forehead. Only where the anchor clearly shows the eyes, keep the lids naturally open and place both pupils toward the same lower side of their eye openings. Leave covered areas untouched. Preserve every existing accessory and its parts, including original tint, opacity and coverage. Retain hair, underlying skin tone, face silhouette, outfit, crop, clean unbroken white cutline and soft shadow.",
+      "criteria": "第一眼须显害羞，双颊自然泛红，闭口笑弧浅而连贯，最低点居中，两端等高微扬且无钩。可见双眼自然睁开，瞳孔明显同向偏下，眉头舒展微抬，眉间额头无皱纹。排除半眯平视、歪嘴、不满、为难、得意坏笑、挑衅或悲伤。逐项对照锚点，配饰及部件数量、形状、位置、颜色深浅、透明度和遮挡范围均须一致，原被遮挡的五官不得显露。",
+      "prompt_sha": "5f384c324cd1cf475557eb54f4a14ad6640a0f8c7b048fe2583d407adc6fa8f1"
+    },
+    "surprised": {
+      "v": 8,
+      "prompt": "Edit only the facial expression of this single chibi sticker anchor to show sudden surprise. Lift both brows as whole smooth rounded arches, clearly increasing the gap above the eyes. Raise both ends equally so the outer tips stay high. Preserve brow thickness and spacing, keeping the forehead relaxed without new creases. Open visible eyes noticeably wider by lifting the upper lids. Preserve any eye occlusion. Pair the raised brows with a small, naturally open round mouth. Use one crisp exclamation mark on white. Preserve the original hair, skin, face silhouette, outfit and crop exactly. Keep existing accessories unchanged in number, placement, color and opacity. Preserve the clean unbroken white cutline and soft shadow.",
+      "criteria": "第一眼须读出突然惊讶。对照锚点，双眉整条明显高抬成舒展圆弧，眉眼间距增大，眉头与眉尾同步等幅抬升，眉尾不下垂，眉毛不加粗，眉头间距不缩小，眉间无新增皱纹。可见眼睛须明显睁大，遮挡处不补画眼白。高抬眉弧与自然张开的小圆嘴须共同传达惊讶。仅有圆嘴和叹号不足以通过，仍显担忧、愤怒、质问或不满则不通过。",
+      "prompt_sha": "1cbeeaac7ac2f54379c826baed64e327e4ff5c3628cfcb39c2bdf2a918ed1d50"
+    },
+    "confused": {
+      "v": 8,
+      "prompt": "Edit only the facial expression of this single chibi sticker anchor. Convey unmistakable puzzlement without relying on the question mark. Lift the outer half of one brow into a high arch, leaving the opposite brow horizontal and both inner ends at resting height. Keep the brow space smooth. Only where both eyes are already visible, raise the upper lid beneath the arched brow distinctly higher, preserving iris and pupil proportions. Shape the parted lips into a short diagonal wedge, wider at one end. Add one small, complete question mark with a distinct dot entirely within open white space. Preserve hair, skin, face silhouette, outfit, crop, and all existing accessory counts, positions, colors, opacity and occlusion. Retain the continuous white cutline and soft shadow.",
+      "criteria": "遮住问号后须一眼认出困惑。单眉外半段明显挑高，另一眉平直，眉头自然舒展无皱褶。双眼原本可见时，挑眉侧眼睑开度明显更大，虹膜与瞳孔比例保持锚点特征。唇间呈一端较宽的斜缝。排除委屈、怒视、闭口下撇、单眼瞳孔骤缩或圆嘴惊愕。问号弧线完整、点清晰，无残线。原有配饰数量、位置、颜色、透明度及遮挡一致，不得露出原被遮住的眼部。",
+      "prompt_sha": "b8d5402cccdcb0a317d3bab8cc7791b0b1c0172c21ea71c9c83decf9a239fae8"
+    },
+    "tired": {
+      "v": 8,
+      "prompt": "Edit only the facial expression of this single chibi sticker anchor. Show near-sleep with eyelids drooping almost shut, relaxed horizontal brows and a small yawning mouth. Preserve every existing accessory in shape, count, position, color and opacity. Where accessories cover the eyes, retain their original tint and degree of concealment. Edit eyelids behind them without making the eyes more visible. Keep hair, skin tone, face silhouette, outfit and crop unchanged. Keep skin and clothes clean. Place one tiny, intact Z above one shoulder in white space, clear of the sticker edge. Preserve a continuous clean white cutline through recessed head-to-shoulder contours. Keep the soft shadow smooth and unbroken, with no thin gray strokes on or outside the white border.",
+      "criteria": "第一眼可辨困倦，双眼近闭、眉部放松、嘴微张似打哈欠。单个Z完整独立，与白边留空。脸颊和身体干净。逐一对照锚点核查穿戴物数量、形状、位置、颜色及透明度。遮眼部分须保持原有色泽、遮挡程度及层次，不得淡化或使眼部更透显。人物外观及裁切一致。逐段检查整圈白边，尤其头肩两侧凹陷处，白边连续无缺口，边上及外侧无灰色残线，阴影平滑连贯。",
+      "prompt_sha": "bea6871c812a436dac780f71f738dee1fefc55ff36cb040e2242acc0fb868f0c"
+    },
+    "proud": {
+      "v": 4,
+      "prompt": "Self-satisfied, raise a single brow and lift a single mouth corner in a confident smirk. Express pride through the face alone, with a completely blank white field around the head. Edit only the facial expression of this chibi sticker. Freeze everything else exactly: original hair, skin, face silhouette, outfit, crop and all worn accessories. Keep the same number, placement, color and opacity of every existing accessory. Preserve the clean unbroken white cutline and soft shadow.",
+      "criteria": "挑眉和不对称自信笑意清楚。周围留白干净，去除歧义水滴或粘连符号。",
+      "prompt_sha": "95b3871bbf76e399b1a8d0acfc72d693b74198076e21de2c3d6f6c28d0e66a8d"
+    },
+    "emotionally_touched": {
+      "v": 1,
+      "prompt": "Moved to gentle happy tears. Tender raised inner eyebrows, shining eyes with a clearly visible tear welling at each lower lid, soft upward smile, one small heart. Edit the existing sticker in place. Change only brows, eyes, cheeks and mouth to show the emotion described below. Keep the exact same character, hair silhouette, skin shade, outfit and every existing accessory. Draw any eye changes behind existing lenses, preserving frame, bridge and tint. Keep all existing features around the mouth intact. Same scale, level front view, shoulder crop and linework. Keep the white die-cut border, faint shadow and clean white background. Leave the hands outside the frame. Float the small accent in clear space away from the outline.",
+      "criteria": "含泪且微笑，泪光在小图可见，不能只剩爱心。",
+      "prompt_sha": "b130c82cad1c9ec8e6fef418d7e2aa878934f09e3ddf2d0470beae849777a619"
+    },
+    "kissing": {
+      "v": 7,
+      "prompt": "Edit this single chibi sticker anchor into a cute blown kiss. Gently close both eyes and relax the eyebrows. Erase the original mouth completely, restoring the surrounding skin. Draw one tiny centered mouth as a single continuous stroke shaped like the numeral 3, with two rounded arcs opening to the left. Match the thin eyelid lines. Leave both ends unconnected and all spaces between the arcs skin-colored. No enclosed lips, fill or extra mouth lines. Add exactly one small pink heart on white outside the face, on one side only. Preserve the original hair, skin tone, face silhouette, outfit and crop exactly. Keep all existing accessories unchanged in count, placement, color and opacity. Retain the clean unbroken white cutline and soft shadow.",
+      "criteria": "第一眼可辨飞吻，双眼自然闭合，眉形舒展。嘴部居中，仅一条细小圆润的连续3形曲线，两段圆弧均向左开放，端点不相连，线宽不超过眼睑线。弧间及周围保持原肤色，无封闭区域、残留笑线、唇色填充、双唇轮廓、内部褶皱或畸变。全图仅一颗粉心，位于脸外一侧，与脸清晰分离。",
+      "prompt_sha": "7c69a6220ba45d8d529fa0d3d3901acf9be95cd1ce49e03c1bc967b11491f72a"
+    },
+    "upset": {
+      "v": 6,
+      "prompt": "Edit the single existing sticker in place. Change only brows, eyes, cheeks and mouth to convey hurt, on the verge of tears. Raise both inner brow ends visibly above the outer ends, keeping the brow center relaxed. Give the eyes a soft, glossy downward gaze and the gently protruding lower lip downturned corners. Preserve identity, hair silhouette, skin shade, outfit, accessories and features around the mouth. Match eyewear count and placement exactly. Add no frames. Maintain scale, level front view, shoulder crop, linework, white die-cut border, faint shadow and clean white background. Keep hands out of frame. Float one compact connected gray gloom scribble with its entire backing and outline clearly separated from the sticker border. Remove stray marks along both complete contours.",
+      "criteria": "第一眼须显委屈。双眉内端明显高于外端，眉心舒展上提，眼神低落或含泪，嘴角下撇且下唇微突。眉头内压紧蹙、眯眼瞪视或呈怒意均不通过。逐一核对锚点眼镜数量及佩戴位置，增减或移位均不通过。灰色符号须紧凑连贯，含白底、已有外框及尖端的完整外缘须与贴纸白边留有清晰间隙。逐段检查双方完整周缘，任何粘连、孤立残线、断片或杂点均不通过。",
+      "prompt_sha": "ab3a26e90d47fab1fc74a4b794a9b0f00185fb7298f2a3c1ac905cb92708eaa4"
+    },
+    "thinking": {
+      "v": 8,
+      "prompt": "Edit only the facial expression of this single chibi sticker anchor to convey quiet, deep thought. Preserve every existing accessory exactly, including its shape, position, color, opacity and coverage of the face. Never remove or shift anything to expose hidden features. Direct only already visible eyes toward the same point diagonally upward to one side. Lift one eyebrow slightly, leaving the other at its natural resting height and the brow area smooth. Gently press the lips together slightly off-center, with both corners level. Avoid pursing, worry, doubt or anger. Place three small neat dots in the white space above one temple. Preserve the original hair, skin, face silhouette, outfit, crop, clean unbroken white cutline and soft shadow.",
+      "criteria": "第一眼须明确呈现沉思。原本可见的眼睛须协调看向同一侧上方，单眉轻挑，另一眉自然，眉间平滑，闭唇轻抿略偏一侧，嘴角水平。视线分散、另一眉压低、双眉内端同扬、眉间起纹、撅嘴、嘴角下垂或显担忧、疑惑、生气均不合格。三枚圆点不能替代表情证据。已有配饰须逐一与锚点核对，数量、形状、位置、颜色、不透明度及遮挡范围均须一致，原被遮挡的眼睛不得显露。",
+      "prompt_sha": "8ac5fabbf4855a6934d9f4b270269166b8c78d4f65063e54334e075f91c11a19"
+    },
+    "excited": {
+      "v": 1,
+      "prompt": "Thrilled! Both eyes wide open with bright star-shaped reflections, brows lifted, huge joyful open grin, two small golden sparkles. Edit the existing sticker in place. Change only brows, eyes, cheeks and mouth to show the emotion described below. Keep the exact same character, hair silhouette, skin shade, outfit and every existing accessory. Draw any eye changes behind existing lenses, preserving frame, bridge and tint. Keep all existing features around the mouth intact. Same scale, level front view, shoulder crop and linework. Keep the white die-cut border, faint shadow and clean white background. Leave the hands outside the frame. Float the small accent in clear space away from the outline.",
+      "criteria": "双眼睁开闪亮、张嘴大笑，兴奋感明确。",
+      "prompt_sha": "cb3dc7c43e7a607993d31868f5d1a7fe3c30caaadb6ef4d969158589b8bd3150"
+    },
+    "frightened": {
+      "v": 6,
+      "prompt": "Edit only the facial expression of the single anchor chibi sticker to show unmistakable fear. Pull the inner brows upward and slightly together into worried peaks, never downward into an angry scowl. Where visible, widen the eyes with tiny pupils. Open the mouth tensely with downturned corners, avoiding bared teeth. Place exactly one cool blue sweat drop at one temple, outside the eye area. Keep both under-eye areas free of droplets. Fear must read clearly even when the eyes are obscured. Preserve the original hair, skin, face silhouette, outfit and crop exactly. Keep every existing accessory unchanged in number, placement, color, opacity and eye coverage. Preserve the clean unbroken white cutline and soft shadow.",
+      "criteria": "第一眼明确读作害怕，眉头紧张上提并略向内聚，嘴角下压、张口紧绷。仅一侧太阳穴旁有一滴蓝色冷汗，与眼部明显分离，双眼下方均无水滴，不得误读为流泪。不得呈现压眉怒视或龇牙发怒，也不能仅像普通惊讶。眼部可见时瞳孔缩小，遮挡时仍能辨认恐惧。原有配饰数量、位置、颜色、透明度及眼部遮挡范围不变。",
+      "prompt_sha": "b17f1181c6b7922d328da073d80b43ac5edb2e2ccb93b4b49d7c436b18cdd08c"
+    }
+  }
+}

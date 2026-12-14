@@ -1,4 +1,4 @@
-"""Local-only review service. No directory listing and no rejected AI images."""
+"""Local review. Rejected images are read-only and never become candidates here."""
 import io
 import json
 import os
@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 import store as s
 import tune
+import tracking
 
 PORT=int(os.environ.get('LAB_PORT','8792'))
 TAGS=('tone','hair','clothes','age','accessory','prop','anatomy','edge','neutrality','emotion','symbol','inherited','other','')
@@ -24,7 +25,7 @@ def state():
         counts=dict(c.execute("SELECT state,count(*) FROM jobs WHERE active GROUP BY state"))
         errors=c.execute("SELECT count(*) FROM jobs WHERE active AND error IS NOT NULL").fetchone()[0]
         history=[item(r) for r in c.execute('SELECT * FROM jobs WHERE decided IS NOT NULL ORDER BY decided DESC,id DESC LIMIT 100')]
-        failures=[dict(r) for r in c.execute("""SELECT person,kind,v,code,evidence,fix,cohort FROM jobs
+        failures=[dict(r) for r in c.execute("""SELECT id,person,kind,v,code,evidence,fix,cohort FROM jobs
             WHERE state='failed' ORDER BY judged DESC LIMIT 80""")]
         return dict(**s.summary(c),queue=queue,counts=counts,errors=errors,labels=s.LABELS,
                     history=history,failures=failures,people=c.execute('SELECT count(distinct person) FROM jobs').fetchone()[0])
@@ -116,10 +117,20 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 return self.reply({},status=404)
             return self.reply({'ok':True})
-        if route in ('/','/app.js','/app.css'):
+        if route in ('/','/app.js','/app.css','/activity.js','/activity.css'):
             name=route[1:] or 'index.html'
-            mime={'index.html':'text/html','app.css':'text/css','app.js':'text/javascript'}[name]
+            mime={'html':'text/html','css':'text/css','js':'text/javascript'}[name.split('.')[-1]]
             return self.reply((s.ROOT/'web'/name).read_bytes(),mime+'; charset=utf-8')
+        if route=='/live':
+            return self.reply(tracking.dashboard())
+        if route=='/history':
+            return self.reply(tracking.history())
+        trace=re.fullmatch(r'/trace/(\d+)(?:/(input|anchor|result|thumb))?',route)
+        if trace:
+            idx,part=trace.groups()
+            if not part:
+                return self.reply(tracking.trace(int(idx)))
+            return self.reply(tracking.picture(int(idx),part),'image/jpeg' if part=='thumb' else 'image/png')
         if route=='/state':
             return self.reply(state())
         if route=='/export':

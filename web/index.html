@@ -4,17 +4,20 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>贴纸实验室 · 通用提示词验收</title>
 <link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/activity.css">
 <script defer src="/app.js"></script>
+<script defer src="/activity.js"></script>
 </head>
 <body>
 <header><div class="frame bar">
 <div class="brand"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#176c59" d="M5 8Q5 3 11 3H29Q36 3 36 10V23L23 37H11Q5 37 5 30Z"/><path fill="#97e3bc" d="M23 37v-8q0-6 6-6h7Z"/><path fill="none" stroke="white" stroke-linecap="round" stroke-width="2.6" d="M13 13v3m12-3v3m-10 5q4 5 8 0"/></svg>贴纸实验室</div>
-<nav><button class="on" data-page="review">验收队列 <b id="number">0</b></button><button data-page="stats">实验记录</button><button data-page="library">提示词库</button></nav>
+<nav><button class="on" data-page="review">验收队列 <b id="number">0</b></button><button data-page="live">实时进度</button><button data-page="issues">拦截详情</button><button data-page="stats">实验记录</button><button data-page="library">提示词库</button></nav>
 <div class="status"><i></i><span id="health">连接中</span></div>
 </div></header>
 <main class="frame">
 <section id="review">
 <div class="top"><div><span class="kicker">方法 02　/　通用提示词</span><h1>人工验收</h1></div><div id="pipeline"></div></div>
+<a id="brief" href="#live">正在读取进度…</a>
 <div class="tools"><div class="tabs"><button class="on" data-filter="all">全部</button><button data-filter="anchor">锚点</button><button data-filter="expression">表情</button></div>
 <div class="pager"><span id="position"></span><button id="prev" aria-label="上一张" data-icon="left"></button><button id="next" aria-label="下一张" data-icon="right"></button></div></div>
 <div id="empty" hidden><div data-icon="layers"></div><h2>当前队列已清空</h2><p>通过机器评审的对比图会自动出现在这里。</p></div>
@@ -25,7 +28,7 @@
 <figure><figcaption><button id="original" class="on">输入照片</button><button id="anchor" hidden>已放行锚点</button></figcaption><button class="zoom" aria-label="放大输入图"><img id="left" alt="输入照片"></button></figure>
 <figure><figcaption id="output">中性锚点</figcaption><button class="zoom" aria-label="放大生成图"><img id="right" alt="生成结果"></button></figure>
 </div>
-<div class="credit"><span id="author"></span><button id="recipe" data-icon="file">查看生成记录</button></div>
+<div class="credit"><span id="author"></span><a id="lineage">版本链</a><button id="recipe" data-icon="file">生成记录</button></div>
 </article>
 <aside><div><div class="gate"><span data-icon="check">机器已放行</span><span id="type"></span></div>
 <h2 id="question">这张锚点可以使用吗？</h2><p id="hint"></p>
@@ -38,6 +41,17 @@
 </div>
 <div id="strip"></div>
 </section>
+<section id="live" hidden>
+<div class="top"><div><span class="kicker">方法 02　/　每 3 秒更新</span><h1>实时进度</h1></div><span id="clock"></span></div>
+<div id="figures"></div><div id="alerts"></div><div class="lanes" id="lanes"></div>
+<article class="panel" id="people"></article><div id="events"></div>
+</section>
+<section id="issues" hidden>
+<span class="kicker">方法 02　/　版本追溯</span><h1>拦截详情</h1>
+<div class="filters"><input id="search" placeholder="搜索编号、原因或修改建议" aria-label="搜索记录"><select id="target" aria-label="类型"><option value="">全部类型</option></select><select id="source" aria-label="来源"><option value="">全部来源</option><option value="rejected">人工退回</option><option value="failed">机器拦截</option></select><div class="pager"><span id="total"></span><button id="newer">上一页</button><button id="older">下一页</button></div></div>
+<div class="records" id="records"></div>
+</section>
+<section id="trace" hidden></section>
 <section id="stats" hidden><div class="top"><div><span class="kicker">方法 02　/　评审与反馈</span><h1>实验记录</h1></div><div class="actions"><button id="expand">加入 12 个新样本</button><a href="/reviews" data-icon="download">导出人审记录</a></div></div><div id="progress"></div></section>
 <section id="library" hidden><div class="top"><div><span class="kicker">方法 02　/　版本管理</span><h1>提示词库</h1></div><a class="action" href="/export" data-icon="download">导出当前实验模板</a></div><div class="library"><div id="kinds"></div><div id="versions"></div></div></section>
 </main>

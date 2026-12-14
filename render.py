@@ -16,7 +16,7 @@ def read(path):
     return json.loads(path.read_text(encoding='utf-8-sig'))
 
 
-def render(person, kind, text, parent=None, *, expected):
+def render(person, kind, text, parent=None, *, expected, on_key=None):
     from generate_batch import ASSETS, comfy, draw_stage, imaging
     from renderer.storage import fingerprint, sha, write, valid
     if not re.fullmatch(r'p[0-9]{4,}', person) or kind not in ['neutral', *read(ASSETS / 'emotions.json')]:
@@ -50,6 +50,8 @@ def render(person, kind, text, parent=None, *, expected):
     assets = {p.relative_to(ASSETS).as_posix():sha(p) for p in sorted(ASSETS.rglob('*'))
               if p.is_file() and p.suffix in ('.json', '.onnx', '.png')}
     key = fingerprint([assets, sha(Path(imaging.__file__)), meta['sha256'], kind, text, parent])
+    if on_key:
+        on_key(key)
     folder = DATA / 'runs' / key
     folder.mkdir(parents=True, exist_ok=True)
     if not (DATA / 'instance.json').exists():
