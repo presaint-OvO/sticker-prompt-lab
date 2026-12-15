@@ -1,0 +1,35 @@
+{
+  "phase": "anchor",
+  "model": "Qwen/Qwen3-VL-2B-Instruct",
+  "revision": "89644892e4d85e24eaac8bacfd4f463576704203",
+  "settings": {
+    "max_new_tokens": 125,
+    "do_sample": false,
+    "max_side": 640
+  },
+  "description_slot": "{person}",
+  "join": "<entire match>. <appearance description>",
+  "round": "10",
+  "active": false,
+  "baseline": "08/W6E",
+  "skin_prefix": {
+    "request": "Describe only the skin color visible on the middle of the person's lit cheek. Ignore the hair and the shaded side of the face. In the form \"A person with ___ skin.\" give the closest normal daylight color an illustrator would use for that cheek. Use a color term only. No other details.",
+    "prefix_pattern": "^A person with ([^.,]{2,54}?) skin\\b",
+    "flags": "IGNORECASE",
+    "missing_prefix": "skip_and_report"
+  },
+  "instructions": {
+    "W7I": {
+      "mode": "new_description",
+      "request": "Describe the person's hairstyle and outfit for an illustrator. Start with the color, length and thickness of the hair on top. If the person wears something on the head, give its exact color, coverage and material. Use the word 'headscarf' for a wide fabric head covering. Describe visible neckwear and jewelry, then the collar and outer clothing. Include eyes, eyewear if worn and facial hair. Use only details seen in the photo. Omit guesses, gestures, expressions, objects, equipment and absent items. English, 55 words."
+    },
+    "W7J": {
+      "mode": "new_description",
+      "request": "Describe the person's hairstyle and outfit for an illustrator. Start with the color, length and thickness of the hair on top. Describe visible headwear, stating how wide it is and which parts of the hair it covers. Describe visible neckwear and jewelry, then the collar and outer clothing. Include eyes, eyewear if worn and facial hair. Use only details seen in the photo. Omit guesses, gestures, expressions, objects, equipment and absent items. English, 55 words."
+    },
+    "W7K": {
+      "mode": "new_description",
+      "request": "Describe the person's hairstyle and outfit for an illustrator. Start with the color, length and thickness of the hair on top. Describe visible headwear, stating how wide it is and which parts of the hair it covers. Describe visible neckwear and jewelry, then the collar and outer clothing. Include eyes, eyewear if worn and facial hair. Use only details seen in the photo. Omit guesses, gestures, expressions, objects, equipment and absent items. English, 55 words."
+    }
+  }
+}
