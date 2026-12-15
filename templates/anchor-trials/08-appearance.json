@@ -1,0 +1,47 @@
+{
+  "phase": "anchor",
+  "model": "Qwen/Qwen3-VL-2B-Instruct",
+  "revision": "89644892e4d85e24eaac8bacfd4f463576704203",
+  "settings": {
+    "max_new_tokens": 125,
+    "do_sample": false,
+    "max_side": 640
+  },
+  "description_slot": "{person}",
+  "join": "<entire match>. <appearance description>",
+  "round": "08",
+  "active": false,
+  "baseline": "05/W5",
+  "skin_prefix": {
+    "request": "Describe only the skin color visible on the middle of the person's lit cheek. Ignore the hair and the shaded side of the face. In the form \"A person with ___ skin.\" give the closest normal daylight color an illustrator would use for that cheek. Use a color term only. No other details.",
+    "prefix_pattern": "^A person with ([^.,]{2,54}?) skin\\b",
+    "flags": "IGNORECASE",
+    "missing_prefix": "skip_and_report"
+  },
+  "instructions": {
+    "W6": {
+      "mode": "new_description",
+      "request": "Write a concise English portrait caption for an illustrator. Describe the visible hair shape, length and color, distinctive facial details such as age, eyes and facial hair. Include clearly visible items worn on the head and face, keeping their actual coverage and position. Describe the upper garment color and pattern, tracing the actual collar edge and opening. Report only details supported by visible outlines. Leave out expressions, mouth details, objects in front of the person, equipment, guesses and absent features. 50 words, caption only."
+    },
+    "W6B": {
+      "mode": "new_description",
+      "request": "Write a concise English portrait caption for an illustrator. Describe the visible hair shape, length and color, distinctive facial details such as age, eyes and facial hair. Include clearly visible items worn on the head and face, keeping their actual coverage and position. Describe the upper garment color and pattern, tracing the actual collar edge and opening. Report only details supported by visible outlines. Leave out expressions, mouth details, objects in front of the person, equipment, guesses and absent features. 50 words, caption only."
+    },
+    "W6C": {
+      "mode": "new_description",
+      "request": "Write a concise English portrait caption for an illustrator. Describe the visible hair shape, length and color, distinctive facial details such as age, eyes and facial hair. Include clearly visible items worn on the head and face, keeping their actual coverage and position. Describe the upper garment color and pattern, tracing the actual collar edge and opening. Report only details supported by visible outlines. Leave out expressions, mouth details, objects in front of the person, equipment, guesses and absent features. 50 words, caption only."
+    },
+    "W6D": {
+      "mode": "new_description",
+      "request": "Write a concise English caption of the photographed head and neckline for an illustrator. Describe the hairline, hairstyle and color, eyes and facial hair. Include clearly visible worn items on the head and face, keeping their original position and coverage. Describe the color and pattern of the top, tracing the collar edges and opening. Stop at the collar. Omit pose, gestures, expression, mouth, objects in front of the person, equipment, guesses and absent features. 45 words, caption only."
+    },
+    "W6E": {
+      "mode": "new_description",
+      "request": "Write a concise English caption of the photographed head and neckline for an illustrator. Describe the hairline, hairstyle and color, eyes and facial hair. Include clearly visible worn items on the head and face, keeping their original position and coverage. Describe the color and pattern of the top, tracing the collar edges and opening. Stop at the collar. Omit pose, gestures, expression, mouth, objects in front of the person, equipment, guesses and absent features. 45 words, caption only."
+    },
+    "W6F": {
+      "mode": "new_description",
+      "request": "Write a concise English caption of the photographed head and neckline for an illustrator. Describe the hairline, hairstyle and color, eyes and facial hair. Include clearly visible worn items on the head and face, keeping their original position and coverage. Describe the color and pattern of the top, tracing the collar edges and opening. Stop at the collar. Omit pose, gestures, expression, mouth, objects in front of the person, equipment, guesses and absent features. 45 words, caption only."
+    }
+  }
+}
