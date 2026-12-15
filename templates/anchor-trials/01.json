@@ -1,0 +1,46 @@
+{
+  "A": [
+    "当前通用版 v319",
+    "Draw a neutral anime chibi portrait. {person} Image 1 alone defines identity, age, complexion, hair and clothing. Image 2 supplies only fine outlines and soft cel shading. Outline the frontal bust from crown around both arms, closing beneath the torso in one rounded sweep. Uniformly shrink this silhouette to fit the upper three quarters with generous side margins before filling it. Match equally lit cheek, neck and chest warmth and depth against fabric. Preserve age-specific cheek, jaw and neck proportions. Fit existing headwear before tracing visible hair coverage, gaps, part, curls and gathering. Match upper-lip, chin and jaw hair densities separately. Copy wearables, layers, grips, hand counts and attachments per side. Omit alcohol vessels with holding hands and unrelated equipment. Center a tiny anime mouth below the nose, narrower than one eye. Use a single fine line or flat fill, with a smooth, undecorated interior and no thick lips, teeth or tongue. Keep the skin below the mouth dry and clean. One short, level, closed dash. Give the portrait and every separate symbol its own solid white sticker backing with a continuous white die-cut rim and soft outer shadow on white."
+  ],
+  "B": [
+    "精简指令",
+    "Draw the person in image 1 as a neutral chibi portrait sticker. {person} Use the photo for likeness and image 2 only for the anime brushwork. Preserve the original skin tone, hairstyle, hairline, age, accessories and neckline. Face forward. Relax the brows, look straight ahead and replace the original expression with a tiny closed horizontal mouth. Large head and small shoulders, fully inside a smooth white die-cut outline. Soft shadow on white."
+  ],
+  "C": [
+    "大头小肩",
+    "Create a super-deformed anime sticker of the person in image 1. Use image 2 for proportions and rendering only. Make the entire head about four fifths of the portrait height, with a very short neck and two tiny rounded shoulders. Keep the whole hairstyle visible. Give the face a soft round silhouette, big luminous irises, relaxed brows, a dot nose and a short closed dash for the mouth. Preserve the person's age, complexion, forehead opening, part, hair volume, worn details and garment colors. Appearance notes: {person} Disregard expressions in the notes. The final face is calm, front-facing and unsmiling. Close the bust with a curved lower edge. Continuous white sticker rim, faint gray shadow, white background."
+  ],
+  "D": [
+    "写实特征保留",
+    "Make a recognizable chibi character portrait from image 1, using the fine ink and cel shading of image 2. Keep the subject's apparent age and individual face shape. Trace the forehead, cheek width, jaw taper and chin first. Modestly enlarge the eyes while retaining their spacing, tilt and brow shape. Reproduce how the hair parts, tucks and ends relative to each ear. Keep worn objects at their original contact points. Preserve the clothing layers. Match the natural complexion. Identity notes only: {person} Replace the photographed expression with relaxed open eyes and one very short level mouth stroke. Center the upright head and upper chest. Keep a closed white die-cut border, subtle shadow and clean white ground."
+  ],
+  "E": [
+    "色块与肤色",
+    "Paint a clean flat-color anime chibi sticker. Image 1 is the only source for identity and palette. Image 2 guides the rounded proportions and linework only. Read the following as appearance notes, excluding any pose or expression: {person} Block in skin, hair and clothing as large solid shapes. Sample the evenly lit cheek for the skin base and keep its value and warmth relative to the neck and outfit. Add one restrained shadow tone and tiny highlights. Match the hairline, part and silhouette. Keep all visible worn details distinct. Level frontal head, open clear eyes, small relaxed brows, tiny straight closed mouth. Finish just below the collar with a smooth rounded base and unbroken white sticker edge. Light contact shadow on white."
+  ],
+  "F": [
+    "发型与配饰",
+    "Draw a chibi sticker of image 1 with the pen strokes and shading of image 2. First map the exposed forehead and hairline, then sweep a few clean hair masses from the actual part to the photographed endpoints. Preserve the original skin color, apparent age and face contour. Place the visible worn details once, matching shape, size, color and overlap with hair and clothing. Follow the photo whenever the notes repeat or conflict. Notes: {person} Ignore the original expression. Use large open anime eyes behind existing foreground contours, easy brows, smooth cheeks and a tiny closed line with level corners. Center the full head and shoulders. Enclose the silhouette in a continuous white sticker border with a pale shadow on pure white."
+  ],
+  "G": [
+    "中性表情底稿",
+    "Design the resting face for a set of expression stickers. Convert image 1 into one front-facing chibi head and shoulder portrait. Borrow only the clean anime rendering from image 2. Identity description: {person} Reset all facial motion. Lower the cheeks, release tension at the eyelids and eyebrows, and center the pupils. Place one tiny, thin horizontal stroke below the nose, about one third of an eye wide. Keep the chin clean and dry. Preserve age, hair silhouette, exposed hairline, complexion, existing adornments and the visible neckline. Use a large rounded head, a short neck and a compact shoulder arc. Fine uniform ink, quiet cel shading, full white cutline and a soft cast shadow on white."
+  ],
+  "H": [
+    "柔和日系插画",
+    "Redraw image 1 as a polished Japanese chibi character sticker. Use image 2 for the delicate, hand-inked finish only. Keep the actual person's defining features. {person} Preserve the source hairstyle and part, age, skin depth, clothing and worn items. Use warm dark-brown tapered outlines, rounded locks with soft narrow highlights, clear layered irises with a small glint and subtle translucent cheek color. Let the expression settle into a quiet neutral gaze, gently resting brows and a very small closed mouth drawn with one fine level stroke. Center the entire head above a short neck and small shoulders. Wrap the complete portrait in white die-cut paper with a soft shadow on a clean white background."
+  ],
+  "I": [
+    "先定肤色和发际线",
+    "Image 1 is the portrait to redraw. Keep its exact complexion and the full shape of its hairline. When the forehead is visible, keep that area bare and sweep the hair away from the face along its original part. If the skin is brown, retain its rich brown midtone across the face, ears and neck. Otherwise use the photographed midtone unchanged. Image 2 provides ink technique only. Identity notes: {person} Discard the photographed expression completely. Draw a chibi bust with open round eyes, relaxed eyebrows and a tiny, flat, closed line for a mouth. Straight-on, same clothing and visible accessories. Rounded shoulder base inside a continuous white sticker outline, subtle gray shadow, white background."
+  ],
+  "J": [
+    "原照转绘",
+    "Transform the FIRST image into a miniature cartoon portrait of that exact person. Trace the exposed forehead, part and hair silhouette from the photograph. Preserve the original skin pigment from light to deep brown. Keep the same age, face outline, nose, clothing and all existing worn items. Use the second image as a brush sample only. Enlarge the head, shorten the torso and simplify contours into bold clear shapes. Ignore any expression in these notes: {person} Now close the mouth completely. Place just a short thin dash of dark ink at the center of otherwise clear skin below the nose. Calm eyes forward, level brows. A complete head-and-shoulders sticker with a white paper edge and pale shadow."
+  ],
+  "K": [
+    "极简小嘴与分缝",
+    "A quiet, unsmiling chibi avatar with a tiny straight dash for a mouth. One person, front view, cropped below the collar. Recreate the PHOTO, image 1, using image 2 only for line quality. {person} Ignore the smile in the description. Use the exact shade of skin from the photograph instead of the illustration. Where the photo shows a part, separate the hair into two sweeping sections from that part, exposing the same forehead. Retain the natural hair length, age, face contour, outfit and accessories. Rounded sparkling eyes and soft flat colors. The lips are sealed, a small straight line only. Full white sticker border, soft shadow, blank white background."
+  ]
+}
