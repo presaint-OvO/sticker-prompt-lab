@@ -1,0 +1,43 @@
+{
+  "phase": "anchor",
+  "model": "Qwen/Qwen3-VL-2B-Instruct",
+  "revision": "89644892e4d85e24eaac8bacfd4f463576704203",
+  "settings": {
+    "max_new_tokens": 125,
+    "do_sample": false,
+    "max_side": 640
+  },
+  "description_slot": "{person}",
+  "round": "05",
+  "active": false,
+  "baseline": "04/W",
+  "skin_prefix": {
+    "request": "Write a short factual character caption for an artist. Start with \"A person with\" followed immediately by the visible skin color in a few words and then \"skin\". Estimate the base skin color in the midtones on the cheek and neck, from fair through golden beige to deep brown. Describe the photographed hairline, hair length, color and volume. Include visible glasses, jewelry, clothing colors and neckline. Omit expressions and uncertain or absent details. Use 45 words.",
+    "prefix_pattern": "^A person with ([^.,]{2,54}?) skin\\b",
+    "flags": "IGNORECASE",
+    "missing_prefix": "skip_and_report"
+  },
+  "join": "<entire match>. <appearance description>",
+  "instructions": {
+    "W1": {
+      "mode": "original",
+      "request": "Write two short factual English sentences for an illustrator, up to 45 words. Describe the visible hair shape, length and color, distinctive facial details, and upper garment including its color, pattern and neckline. Describe exactly what is visible at the neck. Include distinctive accessories only when clearly visible. Omit absent or uncertain features. For monochrome photos describe tones. Output only the description."
+    },
+    "W2": {
+      "mode": "new_description",
+      "request": "Write two short factual English sentences for an illustrator, up to 50 words. Describe the person's visible hairline, density, length and color, any distinct facial hair and eye color. Include accessories clearly visible around the eyes, ears and neck. Describe the upper garment including its color, pattern and neckline. Leave out facial expression, mouth, teeth and uncertain or absent details. Output only the description."
+    },
+    "W3": {
+      "mode": "new_description",
+      "request": "Write two short factual English sentences for an illustrator, up to 45 words. Describe the person, the visible hairline, hair density, shape, length, color, and distinctive permanent facial features. Describe the upper garment, including its color, pattern and neckline. Include clearly visible accessories with their positions. Describe only things you can see. Skip expressions, smiles, mouth details, and anything absent or uncertain. Output only the description."
+    },
+    "W4": {
+      "mode": "new_description",
+      "request": "Write two short factual English sentences for an illustrator, up to 45 words. Describe the visible hair shape, length and color, distinctive facial details such as age, eye color and facial hair, and upper garment including its color, pattern and neckline. Describe exactly what is visible at the neck. Include distinctive accessories only when clearly visible. Omit expressions, mouth details and absent or uncertain features. For monochrome photos describe tones. Output only the description."
+    },
+    "W5": {
+      "mode": "new_description",
+      "request": "Write two short factual English sentences for an illustrator, up to 45 words. Describe the visible hair shape, length and color, distinctive facial details such as age, eye color and facial hair, and upper garment including its color, pattern and neckline. Describe exactly what is visible at the neck. Include distinctive accessories only when clearly visible. Omit expressions, mouth details and absent or uncertain features. For monochrome photos describe tones. Output only the description."
+    }
+  }
+}
