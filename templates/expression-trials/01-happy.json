@@ -1,0 +1,38 @@
+{
+  "phase": "expression",
+  "kind": "happy",
+  "label": "开心",
+  "round": 1,
+  "anchor": "W6E",
+  "status": "trial",
+  "candidates": {
+    "H1": {
+      "label": "浅浅微笑",
+      "prompt": "Edit this one chibi sticker. Preserve identity, age, hair, colors, clothing, linework, crop and existing accessories exactly, adding none. Retain their original attachment points and overlap. Center a tiny anime mouth below the nose, narrower than one eye. Use a single fine line or flat fill, with a smooth, undecorated interior and no thick lips, teeth or tongue. Keep the skin below the mouth dry and clean. A tiny closed U-shaped smile, one smooth stroke. Give the portrait and every separate symbol its own solid white sticker backing with a continuous white die-cut rim and soft outer shadow on white. Show happiness through lifted cheeks, crescent eyes where visible and light blush. Trace the smile from its midpoint outward, stopping before any original ornament. Keep the jaw and both cheeks faithful to the anchor. Leave the surrounding space clean."
+    },
+    "H2": {
+      "label": "闭眼弯笑",
+      "prompt": "Change only the facial expression to pure, unmistakable happiness. Both eyes are completely closed in joyful smiling crescents. Each lid is a single soft dark arch like an upside-down U, highest in the center. Lift both cheeks with a soft peach blush. Relax the brows. The whole mouth is one tiny thin U stroke, closed and centered, half the width of one eye. Keep the mouth area simple and dry with clean skin underneath. Leave the space outside the portrait blank. Keep exactly the same front-facing chibi, head size, skin tone, hairstyle, age, outfit, accessories, fine linework, white cut edge, subtle shadow and crop. Preserve every foreground contour. Keep both hands outside the frame. Clean white background, free of text."
+    },
+    "H3": {
+      "label": "睁眼笑",
+      "prompt": "Draw this same character smiling at a friend. Both eyes remain open, bright and warm. Lift the lower lids to gently squeeze the irises from below. Preserve the original iris colors and highlights. Happy lifted cheeks with a soft rosy tint, gently arched brows. Make the closed smile clearly visible as one short, smooth upward curve with raised ends, narrower than one eye. Keep the mouth area simple and dry with clean skin underneath. Leave the space outside the portrait blank. Keep exactly the same front-facing chibi, head size, skin tone, hairstyle, age, outfit, accessories, fine linework, white cut edge, subtle shadow and crop. Preserve every foreground contour. Keep both hands outside the frame. Clean white background, free of text."
+    },
+    "H4": {
+      "label": "星光眯眼笑",
+      "prompt": "Give this sticker a beaming happy expression. Close both eyes into matching upward arches above pink lifted cheeks. Use one tiny closed U-shaped smile, a single fine stroke half an eye wide. Leave the chin clean. Float two little golden four-point glints in the open space beside the hair, each with a solid white sticker backing, complete white outline and a faint shadow. Leave a visible gap between hair and glints. Keep exactly the same front-facing chibi, head size, skin tone, hairstyle, age, outfit, accessories, fine linework, white cut edge, subtle shadow and crop. Preserve every foreground contour. Keep both hands outside the frame. Clean white background, free of text."
+    },
+    "H5": {
+      "label": "开口笑",
+      "prompt": "Edit the face into a delighted little laugh. The eyes squeeze completely shut into two curved smiling arches, eyebrows soft, cheeks gently raised with a warm blush. Center a very small open smile below the nose, a rounded D on its side with the flat edge on top and the curve below. Keep it less than half an eye wide. One flat dark fill from edge to edge, a plain silhouette with no interior marks, teeth, tongue or lip outline. Keep the chin dry and everything outside the portrait blank. Keep exactly the same front-facing chibi, head size, skin tone, hairstyle, age, outfit, accessories, fine linework, white cut edge, subtle shadow and crop. Preserve every foreground contour. Keep both hands outside the frame. Clean white background, free of text."
+    },
+    "H6": {
+      "label": "睁眼红晕",
+      "prompt": "Make a very happy closed-mouth smile. Paint a tiny curved smile, a single short line with both tips turned up. Preserve the open eyes including the exact same iris and pupil pixels, color, catchlights and lash lines of this character. Lift both lower lids just slightly. Add three fine pink blush strokes on each raised cheek. Relax both eyebrows. Keep the mouth area simple and dry with clean skin underneath. Leave the space outside the portrait blank. Keep exactly the same front-facing chibi, head size, skin tone, hairstyle, age, outfit, accessories, fine linework, white cut edge, subtle shadow and crop. Preserve every foreground contour. Keep both hands outside the frame. Clean white background, free of text."
+    },
+    "H7": {
+      "label": "半月形笑口",
+      "prompt": "Make a joyful, laughing chibi face. Two closed eyes drawn as smooth upward arches over plump rosy cheeks. Relaxed eyebrows. For the entire mouth draw one very small solid dark brown semicircle, flat along the top, round at the bottom, the width of the gap between the eyes at most. A single color, like a tiny solid ink stamp. The skin below stays dry and plain. No floating symbols. Keep exactly the same front-facing chibi, head size, skin tone, hairstyle, age, outfit, accessories, fine linework, white cut edge, subtle shadow and crop. Preserve every foreground contour. Keep both hands outside the frame. Clean white background, free of text."
+    }
+  }
+}

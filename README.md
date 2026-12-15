@@ -1,5 +1,15 @@
 # 贴纸实验室 · 方法 2
 
+## 当前定版与人工选图
+
+从输入照片到中性锚点，统一使用 [W6E 最终配置](templates/anchor-final.json)。在同一张裁切后的照片上分别执行 `skin_prefix.request` 和 `appearance.request`，用 `prefix_pattern` 提取第一段开头的完整匹配，按 `join` 连接第二段原文，替换 `neutral_prompt` 中唯一的 `{person}`。不再追加旧模板段落。W7 系列只保留作实验记录。
+
+当前逐个调试表情。首轮是 [开心 H1–H7](templates/expression-trials/01-happy.json)。每个候选的 `prompt` 都是独立的完整指令，使用同一张 W6E 锚点和相同种子比较。人工选出版本后，再在多张锚点上验证该版本，确认后才轮到下一个表情。
+
+## 旧版工作台
+
+以下保留工作台使用说明。当前人工选图流程独立运行，不启用机审或自动队列。工作台数据库的历史版本与导出不随人工选图自动更新。
+
 用同一套生图管线，迭代一份中性锚点模板和 15 份表情提示词。生成、机器评审、人工验收、修订各自排队。人在工作台确认一张锚点后，系统才会从它生成 15 张表情。其余人物不必等待。
 
 [本机验收台](http://127.0.0.1:8792/) · [初次抽查](FINDINGS.md) · [中性锚点规范](templates/anchor-review.md) · [表情规范](templates/expression-review-v3.md) · [15 种表情的判据](templates/expression-rubric.json) · [本轮通用生成模板](templates/drawing-v3.json)
