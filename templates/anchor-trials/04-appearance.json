@@ -1,0 +1,39 @@
+{
+  "round": "04",
+  "phase": "anchor",
+  "active": false,
+  "baseline": "02/S",
+  "model": "Qwen/Qwen3-VL-2B-Instruct",
+  "revision": "89644892e4d85e24eaac8bacfd4f463576704203",
+  "settings": {
+    "max_new_tokens": 125,
+    "do_sample": false,
+    "max_side": 640
+  },
+  "description_slot": "{person}",
+  "instructions": {
+    "T": {
+      "mode": "original"
+    },
+    "U": {
+      "mode": "original"
+    },
+    "V": {
+      "mode": "new_description",
+      "request": "Describe the person for a portrait artist in 50 English words. Begin with the visible skin color of the cheeks and neck in neutral light, such as deep brown skin, medium brown skin, warm golden beige skin or fair light skin. Next describe the actual hairline, exposed scalp, hair color, shape, length and whether loose or tied. Then list visible eyewear, accessories and clothing colors and neckline. Omit facial expressions and uncertain details. Output only the description."
+    },
+    "W": {
+      "mode": "prefix_then_original",
+      "request": "Write a short factual character caption for an artist. Start with \"A person with\" followed immediately by the visible skin color in a few words and then \"skin\". Estimate the base skin color in the midtones on the cheek and neck, from fair through golden beige to deep brown. Describe the photographed hairline, hair length, color and volume. Include visible glasses, jewelry, clothing colors and neckline. Omit expressions and uncertain or absent details. Use 45 words.",
+      "prefix_pattern": "^A person with ([^.,]{2,54}?) skin\\b",
+      "flags": "IGNORECASE",
+      "join": "<entire match>. <original description>",
+      "missing_prefix": "skip_and_report"
+    },
+    "X": {
+      "mode": "new_description",
+      "request": "Write a factual English illustration brief in 45 words. The first sentence must be \"A person with [color] skin.\" Replace [color] with a single color matching the diffuse midtones of the face and neck, such as fair, warm golden beige, light brown, medium brown or dark brown. Next describe the visible hairline, hair shape, length, color and the upper garment, including its neckline and colors. Mention distinctive accessories only when clearly visible. Leave out expression and uncertain details. Output only the brief."
+    }
+  },
+  "original_request": "Write two short factual English sentences for an illustrator, up to 45 words. Describe the visible hair shape, length and color, distinctive facial details, and upper garment including its color, pattern and neckline. Describe exactly what is visible at the neck. Include distinctive accessories only when clearly visible. Omit absent or uncertain features. For monochrome photos describe tones. Output only the description."
+}
