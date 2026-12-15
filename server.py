@@ -29,7 +29,7 @@ def state():
         history=[item(r) for r in c.execute('SELECT * FROM jobs WHERE decided IS NOT NULL ORDER BY decided DESC,id DESC LIMIT 100')]
         failures=[dict(r) for r in c.execute("""SELECT id,person,kind,v,code,evidence,fix,cohort FROM jobs
             WHERE state='failed' ORDER BY judged DESC LIMIT 80""")]
-        return dict(**s.summary(c),queue=queue,counts=counts,errors=errors,labels=s.LABELS,
+        return dict(**s.summary(c),queue=queue,counts=counts,errors=errors,labels=s.LABELS,samples=s.sample_counts(c),
                     expression_review=review_profile(c),
                     rechecks=recheck.listing(c),
                     history=history,failures=failures,people=c.execute('SELECT count(distinct person) FROM jobs').fetchone()[0])
@@ -130,7 +130,10 @@ class Handler(BaseHTTPRequestHandler):
                                body.get('direction',''))
             elif route=='/expand':
                 with s.db(True) as c:
-                    return self.reply({'added':tune.expand(c,12)})
+                    if 'expected' in body and body['expected']!=s.sample_counts(c)['inputs']:
+                        raise ValueError('样本数已更新，请刷新后再添加。')
+                    person=tune.expand(c)
+                return self.reply({'added':int(bool(person)),'person':person})
             else:
                 return self.reply({},status=404)
             return self.reply({'ok':True})

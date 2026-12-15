@@ -46,13 +46,14 @@ function drawLive(){
  const retry=d.errors.length+d.tuning.filter(t=>t.error).length
  const edits=d.tuning.filter(t=>!t.error)
  const busy=d.drawing.length||d.reviewing.length||edits.length
- const suspended=idle?'后台离线':d.health.paused==='1'?'修订暂停':retry?retry+' 项重试中':busy?'后台运行中':'后台待命'
+ const waiting=d.health.paused==='1'||!d.people
+ const suspended=idle?'后台离线':waiting?'等待添加输入图':retry?retry+' 项重试中':busy?'后台运行中':'后台待命'
  $('#health').textContent=suspended
  $('.status').classList.toggle('off',idle||!!retry)
  const current=d.drawing[0]
  const held=d.holds||[],pendingChecks=held.filter(h=>!h.action).length
  const lines=[current?nameOf(current)+' · '+current.step:'',d.reviewing.length?'机审 '+d.reviewing.length+' 张':'',edits.length?'调词 '+edits.map(label).join('、'):''].filter(Boolean)
- $('#brief').innerHTML='<span class="dot"></span><span>'+(idle?'后台暂未连接':lines.join('　·　')||'等待新任务')+'</span><b>查看进度 ›</b>'
+ $('#brief').innerHTML='<span class="dot"></span><span>'+(idle?'后台暂未连接':waiting?'自动加样已关闭，等待手动添加':lines.join('　·　')||'等待新任务')+'</span><b>查看进度 ›</b>'
  if(page!=='live')return
  $('#clock').textContent='更新于 '+ts(d.now)
  const w=Object.values(d.waiting).flat().length

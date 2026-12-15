@@ -63,16 +63,18 @@ def dashboard():
         holds=recheck.listing(c)
         pending={k:[r['id'] for r in s.blocked(c,k)] for k in s.LABELS}
         pending={k:ids for k,ids in pending.items() if ids}
+        samples=s.sample_counts(c)
         anchors=[]
-        for r in c.execute("SELECT * FROM jobs WHERE active AND state='accepted' AND kind='neutral' ORDER BY decided DESC"):
+        for r in c.execute("""SELECT * FROM jobs WHERE active AND state='accepted' AND kind='neutral'
+                            AND id>? ORDER BY decided DESC""",(samples['start'],)):
             units={}
             for job in c.execute("""SELECT * FROM jobs WHERE active AND parent=? ORDER BY id""",(r['id'],)):
                 old=units.get(job['kind'])
                 if not old or old['state'] not in ('accepted','ready') or job['state']=='accepted':
                     units[job['kind']]=compact(job)
             anchors.append({'person':r['person'],'id':r['id'],'items':units})
-        recent=[compact(r) for r in c.execute("""SELECT * FROM jobs WHERE judged IS NOT NULL
-                    ORDER BY judged DESC,id DESC LIMIT 16""")]
+        recent=[compact(r) for r in c.execute("""SELECT * FROM jobs WHERE judged IS NOT NULL AND id>?
+                    ORDER BY judged DESC,id DESC LIMIT 16""",(samples['start'],))]
         spans=[dict(r) for r in c.execute("""SELECT kind,v,created,note FROM versions
                       ORDER BY created DESC,rowid DESC LIMIT 8""")]
         totals=dict(c.execute("""SELECT state,count(*) FROM jobs WHERE active GROUP BY state"""))
@@ -81,9 +83,7 @@ def dashboard():
         done=c.execute("""SELECT COUNT(*) n, count(parent) expr FROM jobs
             WHERE rendered>=? AND sha IS NOT NULL""",(last,)).fetchone()
         n,expr=done
-        people=c.execute("""SELECT count(DISTINCT person) FROM jobs WHERE kind='neutral'""").fetchone()[0]
-        approved=c.execute("""SELECT count(*) FROM jobs WHERE active AND state='accepted'
-                  AND kind='neutral'""").fetchone()[0]
+        people,approved=samples['inputs'],samples['approved']
     drawing=[r for r in work if r['state']=='drawing']
     reviewing=[r for r in work if r['state']=='reviewing']
     gpu_stages(drawing)

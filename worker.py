@@ -12,25 +12,13 @@ import recheck
 import expression_review as er
 
 
-def seed():
-    with s.db(True) as c:
-        if c.execute('select count(*) from jobs where v>=3 and kind="neutral"').fetchone()[0]:
-            return
-        meta=s.read(s.T/'revision-v4.json')
-        s.add_version(c,'neutral',4,(s.T/'neutral-v4.txt').read_text(encoding='utf8').strip(),
-                      meta['criteria'],meta['note'])
-        if s.current(c,'neutral')['prompt_sha']!=meta['prompt_sha']:
-            raise ValueError('v4 template checksum mismatch')
-        for cohort,ids in s.PILOT.items():
-            for person in ids:
-                s.enqueue(c,person,'neutral',cohort)
-
-
 def draw():
     with s.db(True) as c:
         if (s.DATA/'stop-worker').exists():
             return False
         info=dict(c.execute("SELECT k,val FROM info"))
+        if info.get('paused')=='1':
+            return False
         tick=int(info.get('tick',0))
         # Four expression slots then one anchor slot, borrowing any unused slots.
         # Reserve every other retry slot for recurrent failures, otherwise FIFO.
@@ -77,6 +65,8 @@ def retry(rows,state,ex):
 
 def review():
     with s.db(True) as c:
+        if c.execute("SELECT 1 FROM info WHERE k='paused' AND val='1'").fetchone():
+            return False
         rows=list(c.execute("""SELECT j.*,v.criteria,v.policy template_policy FROM jobs j JOIN versions v USING(kind,v)
           WHERE active=1 AND state='vision' AND retry<=unixepoch()
           ORDER BY coalesce(j.rendered,j.created),j.id LIMIT 30"""))
@@ -130,7 +120,6 @@ def run(tune=None):
     from renderer.storage import lock
     with lock(s.DATA/'worker.lock'):
         s.init()
-        seed()
         if not (s.DATA/'instance.json').exists():
             from renderer.storage import write
             write(s.DATA/'instance.json',{'id':uuid.uuid4().hex[:12]})

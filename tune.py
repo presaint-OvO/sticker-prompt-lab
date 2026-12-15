@@ -103,22 +103,28 @@ def install(c,last,signals,version,blind=None):
     logging.info("revision %s v%s -> v%s, %s retries",kind,last['v'],v,len(pending))
 
 
-def expand(c,n):
-    # Read only source files already selected and described by the user's original pipeline.
+def expand(c):
+    """Called only by the explicit Add button. One new photo, one anchor."""
     known={r[0] for r in c.execute("SELECT DISTINCT person FROM jobs WHERE kind='neutral'")}
     paths=sorted((QA/'.work/selected').glob('p*.json'),key=lambda p:((int(p.stem[1:])-1)%100,p.stem))
-    count=0
+    seen={read(p)['sha256'] for p in paths if p.stem in known}
     for f in paths:
         if f.stem in known:
             continue
         meta=read(f)
-        if not (QA/'.work/inputs'/f'{f.stem}.png').exists() or not (QA/'appearances'/(meta['sha256']+'.json')).exists():
+        sha=meta['sha256']
+        src=QA/'.work/inputs'/f'{f.stem}.png'
+        description=QA/'appearances'/(sha+'.json')
+        if sha in seen or not src.is_file() or not description.is_file():
             continue
-        s.enqueue(c,f.stem,'neutral','check' if (len(known)+count)%5==4 else 'tune')
-        count+=1
-        if count==n:
-            break
-    return count
+        appearance=read(description)
+        if not appearance.get('description','').strip() or appearance.get('source_sha256')!=sha or s.digest(src)!=sha:
+            continue
+        s.enqueue(c,f.stem,'neutral','check' if len(known)%5==4 else 'tune')
+        s.put(c,'paused',0)
+        s.put(c,'tuner',f'{f.stem} 已加入，锚点由人工放行后再生成 15 种表情。')
+        return f.stem
+    return None
 
 
 def advance():
@@ -141,13 +147,6 @@ def advance():
             if p:
                 plans.append(p)
         if not plans:
-            v=s.current(c,'neutral')['v']
-            rows=list(c.execute("SELECT * FROM jobs WHERE kind='neutral' AND v=? AND active=1",(v,)))
-            groups=[[r for r in rows if r['cohort']==cohort] for cohort in ('tune','check')]
-            if (all(r['code'] for r in rows) and all(g and sum(r['code']=='ok' and r['state']!='rejected' for r in g)/len(g)>=.9 for g in groups)
-                and now-int(info.get('expanded',0))>=60):
-                s.put(c,'expanded',now)
-                expand(c,12)
             return False
         last,signals,human=min(plans,key=lambda p:(not p[2],p[0]['created'],p[0]['kind']=='neutral'))
         kind=last['kind']

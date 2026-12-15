@@ -1,0 +1,41 @@
+{
+  "mouth": "Center a tiny anime mouth below the nose, narrower than one eye. Use a single fine line or flat fill, with a smooth, undecorated interior and no thick lips, teeth or tongue. Keep the skin below the mouth dry and clean.",
+  "stickers": "Give the portrait and every separate symbol its own solid white sticker backing with a continuous white die-cut rim and soft outer shadow on white.",
+  "expression": "Edit this one chibi sticker. Preserve identity, age, hair, colors, clothing, linework, crop and existing accessories exactly, adding none. Retain their original attachment points and overlap.",
+  "shapes": {
+    "neutral": "One short, level, closed dash.",
+    "happy": "A tiny closed U-shaped smile, one smooth stroke.",
+    "crying": "A short inverted U with downturned ends. Start each tear on exposed cheek skin below the lowest foreground edge under the eye, never across or on top of that edge.",
+    "angry": "A short tense downward curve with both ends pointing down. No smile. Keep the mouth corners and under-eye skin smooth without folds or creases. Use mild cartoon anger.",
+    "loving": "A small closed heartwarming smile drawn as one shallow arc.",
+    "shy": "One tiny, nearly flat bashful smile.",
+    "surprised": "One tiny round O, filled a single dark tone.",
+    "confused": "One short, slightly tilted line with a small dip.",
+    "tired": "A short, slack horizontal dash.",
+    "proud": "One short slanted smirk with a single raised tip.",
+    "emotionally_touched": "One short, soft closed smile. Keep any moisture below existing foreground contours on visible cheek skin.",
+    "kissing": "One tiny sideways 3-shaped pucker drawn with a thin stroke. Float the pink hearts beside the face on the viewer's RIGHT only, each with an individual white sticker rim.",
+    "upset": "A tiny downturned arc. A single round tear may cling to the outer eye corner, just beneath any overlapping edge. Keep it suspended there, with dry cheeks and no trail.",
+    "thinking": "A short flat dash. Shift every visible iris and pupil together diagonally upward to the same side, preserving any foreground lines and transparent overlays.",
+    "excited": "A compact open U smile filled with a single dark color.",
+    "frightened": "A tiny vertical oval in one flat dark tone."
+  },
+  "bodies": {
+    "neutral": "Draw a neutral anime chibi portrait. {person} Image 1 alone defines identity, age, complexion, hair and outfit. Image 2 supplies only fine outlines and soft cel shading. Match even cheek and neck midtones against clothing before adding small highlights. Keep age-specific proportions, exposed forehead, hairline, part, curl, thickness and gathering. Fit headwear first and draw only visible hair. Copy original facial texture, wearables and clothing layers by side. Preserve existing grips and attachments. Omit alcohol vessels with holding hands and unrelated equipment. Center the frontal bust, level head, open eyes, relaxed eyebrows and a clear chin.",
+    "happy": "Show happiness through lifted cheeks, crescent eyes where visible and light blush. Trace the smile from its midpoint outward, stopping before any original ornament. Keep the jaw and both cheeks faithful to the anchor. Leave the surrounding space clean.",
+    "crying": "Express real sobbing with brows lifted at their inner tips and sorrowful eyes. Find each tear's upper endpoint by moving up from the middle of the cheek to the last exposed skin. Paint a narrow blue stream down to mid-cheek. Preserve every crossing contour in front.",
+    "angry": "Make the eyebrows angle down toward the nose, with slightly lowered upper lids. Give the character a cute, mildly annoyed look. Draw the mouth from its center, ending before any overlapping detail. Retain the natural lower iris curves, side whites and highlights.",
+    "loving": "Express affection through softly lifted cheeks, warm blush and a gentle wink where visible. Float pink hearts in the open space beside the face, with clearance around the hair. Leave forehead details, under-eye contours and jaw intact.",
+    "shy": "Show a bashful look with softly lowered eyelids, a slight sideways downward gaze and translucent blush on the upper cheeks. Keep the pupils legible where visible. Retain the anchor's cheek and jaw textures and all frontmost contours.",
+    "surprised": "Show sudden surprise with lifted brows and widened visible eyes. Draw a clear golden exclamation mark in open space beside the head. Enclose its upright stroke and dot on one white sticker base. Keep all original facial overlaps intact.",
+    "confused": "Convey puzzled hesitation with one lifted brow and a questioning look. Place a legible question mark in clear space beside the hair. Keep the curved stroke and its separate round dot together on one white sticker base.",
+    "tired": "Convey sleepiness through low lids and relaxed brows. Lower the upper lids behind any foreground contours. Place a solid Z outside the head silhouette. Keep the hair tips and both shoulder contours inside the canvas.",
+    "proud": "Convey confident satisfaction with a gently arched brow, relaxed eyelids and a slight upward cheek lift. Keep facial texture, the jawline and the overlaps at the mouth intact. Leave the surrounding white space free of decoration.",
+    "emotionally_touched": "Show a tender moved expression with gently lifted inner brows and luminous eye highlights. Retain iris color and any foreground linework. Add a tiny suspended glint beneath the outer eye boundary and a pink heart beside the head.",
+    "kissing": "Suggest blowing a kiss with gently closed lids or a soft wink and rosy cheeks. Start the pucker at the center of the mouth. Leave the cheeks and jawline intact. Make room for the hearts outside the hair contour within the canvas.",
+    "upset": "Express feeling wronged through lifted inner brows and a soft, sad gaze. Use a single pinpoint highlight to suggest moisture at the outer corner. Leave the lower face and all skin below the small bead clear.",
+    "thinking": "Convey contemplation using an inquisitive brow and a thought bubble with three simple dots in open space beside the head. Give the bubble and any small trailing circles visible sticker backing. Keep opaque obstructions intact. Preserve the iris shape and catchlights.",
+    "excited": "Convey excitement through raised brows, lively open eyes, lifted cheeks and starry highlights. Put a bright little sparkle in the open space beside the head. Leave the cheeks and jawline intact and preserve original garment markings.",
+    "frightened": "Show sudden fear with closely raised inner brows, widened visible eyes and smaller pupils. Keep any opaque foreground areas unchanged. Place a cool blue sweat drop at the temple away from the eyes, keeping the remaining face dry."
+  }
+}

@@ -92,7 +92,7 @@ function panel(title,body){return '<div class="panel"><h2>'+esc(title)+'</h2>'+b
 function stats(){
  const label=r=>data.labels[r.kind]+' v'+r.v
  const rate=(n,d)=>d?n+' / '+d+'  ('+Math.round(100*n/d)+'%)':'—'
- $('#progress').innerHTML=panel('各版本通过率','<p>已载入 '+data.people+' 个输入。机器通过率按已完成评审的图片计算，人工通过率只计已判定项。验证组的机器意见不用于改写模板。</p><p>'+esc(data.info.tuner||'正在收集评审结果')+'</p>'+table(['目标','样本','机审进度','机器通过','人工通过'],data.stats.map(r=>[label(r),group[r.cohort],r.judged+' / '+r.total,rate(r.ok,r.judged),rate(r.accepted,r.accepted+r.rejected)])))+
+ $('#progress').innerHTML=panel('各版本通过率','<p>本轮 '+data.samples.inputs+' 个样本，历史累计 '+data.people+' 张输入图。表情和重绘不重复计入样本。机器通过率按已评审图片计算，人工通过率只计已判定项。验证组的机器意见不用于改写模板。</p><p>'+esc(data.info.tuner||'正在收集评审结果')+'</p>'+table(['目标','分组','机审进度','机器通过','人工通过'],data.stats.map(r=>[label(r),group[r.cohort],r.judged+' / '+r.total,rate(r.ok,r.judged),rate(r.accepted,r.accepted+r.rejected)])))+
  panel('最近人审',data.history.length?table(['样本','目标','结果','反馈'],data.history.map(r=>[r.person,label(r),r.tag==='inherited'?'锚点遗留':r.state==='accepted'?'通过':'退回',r.reason||'—']),data.history):'<p>还没有人工判定。</p>')+
  panel('机器拦截记录','<p><a href="#issues" class="back">查看全部拦截图和修改记录 ›</a></p>'+table(['样本','目标','分类','观察依据','修改建议'],data.failures.map(r=>[r.person,label(r),tags[r.code]||'待核实',r.evidence,r.fix]),data.failures))
 }
@@ -102,7 +102,7 @@ function library(){
  const profile=data.expression_review,rule=profile?.targets[kind]
  const expanded=$('#versions details')?.open
  const activeRule=rule?panel(data.labels[kind]+' · 现行评审标准',
-  '<p>结合表情和符号整体判断。眉形、符号对齐和个数可以变化，主体白边必须完整。</p>'+
+  '<p>小嘴简洁，口周干净。主体和每个独立符号都有完整贴纸白边。眉形、符号对齐和数量可自然变化。</p>'+
   '<p class="calibrated">'+esc(rule.criteria)+'</p>'+(rule.calibration?'<p>近期人工校准　'+esc(rule.calibration)+'</p>':'')+
   '<details><summary>查看完整表情评审规范</summary><p>'+esc(profile.rules)+'</p></details>'):''
  $('#versions').innerHTML=activeRule+data.versions.filter(v=>v.kind===kind).map(v=>panel(data.labels[kind]+'  v'+v.v,'<p>'+esc(v.note)+'</p><div class="prose" lang="en">'+esc(v.prompt)+'</div><p>'+(rule&&v.policy!==profile.version?'历史判据（已替换）':'版本评审要点')+'　'+esc(v.criteria)+'</p><small>SHA-256　'+v.prompt_sha.slice(0,16)+'</small>')).join('')
@@ -114,8 +114,13 @@ function paint(){
  const c=data.counts,gen=(c.queued||0)+(c.drawing||0),vision=(c.vision||0)+(c.reviewing||0)
  const live=data.now-Number(data.info.heartbeat||0)<35
  $('.status').classList.toggle('off',!live||!!data.errors)
- $('#health').textContent=!live?'后台未连接':data.errors?data.errors+' 项等待重试':gen+vision?'后台运行中':'后台待命'
- $('#pipeline').innerHTML=['排队|'+(c.queued||0),'生成|'+(c.drawing||0),'机审|'+(c.reviewing||0),'待验收|'+data.queue.length,'已通过|'+(c.accepted||0)].map(x=>'<span>'+x.split('|')[0]+'<b>'+x.split('|')[1]+'</b></span>').join('<i>›</i>')
+ const waiting=data.info.paused==='1'||!data.samples.inputs
+ $('#health').textContent=!live?'后台未连接':waiting?'等待添加输入图':data.errors?data.errors+' 项等待重试':gen+vision?'后台运行中':'后台待命'
+ $('#sampleCount').textContent='本轮 '+data.samples.inputs+' 个样本　·　已放行 '+data.samples.approved+' 张锚点'
+ $('#empty h2').textContent=waiting?'等待添加输入图':'当前暂无待验收图片'
+ $('#empty p').textContent=waiting?'点击上方按钮，从素材库添加一张新照片。系统不会自动添加下一张。':'通过机器评审的对比图会出现在这里。'
+ $$('[data-add]').forEach(b=>b.disabled=adding)
+ $('#pipeline').innerHTML=['排队|'+(c.queued||0),'生成|'+(c.drawing||0),'机审|'+(c.reviewing||0),'待验收|'+data.queue.length].map(x=>'<span>'+x.split('|')[0]+'<b>'+x.split('|')[1]+'</b></span>').join('<i>›</i>')
  const pools={all:data.queue,anchor:data.queue.filter(x=>!x.parent),expression:data.queue.filter(x=>x.parent)}
  $$('[data-filter]').forEach((b,i)=>b.innerHTML=['全部','锚点','表情'][i]+' <em>'+pools[b.dataset.filter].length+'</em>')
  queue=pools[filter]
@@ -141,6 +146,17 @@ async function decide(action){
  finally{await refresh();busy=false;$('#accept').disabled=$('#reject').disabled=false}
 }
 $('#accept').onclick=()=>decide('pass');$('#reject').onclick=()=>decide('reject')
-$('#expand').onclick=async()=>{try{const r=await api('/expand',{});notify('已加入 '+r.added+' 个新样本');refresh()}catch(e){notify(e.message)}}
+let adding=false
+$$('[data-add]').forEach(b=>b.onclick=async()=>{
+ if(adding||!data)return
+ adding=true
+ $$('[data-add]').forEach(btn=>btn.disabled=true)
+ try{
+  const r=await api('/expand',{expected:data.samples.inputs})
+  notify(r.added?'已添加 '+r.person+'，锚点已入队':'暂无未使用且已完成外观描述的输入图')
+  if(r.added&&page==='review'){filter='all';tab('[data-filter]',$('[data-filter="all"]'))}
+ }catch(e){notify(e.message)}
+ finally{await refresh();adding=false;$$('[data-add]').forEach(btn=>btn.disabled=false)}
+})
 document.addEventListener('keydown',e=>{if(page==='review'&&!$('#dialog').open&&e.target.tagName!=='TEXTAREA'&&!busy){if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1)}})
 refresh();setInterval(()=>{if(!busy&&!document.hidden)refresh()},5000)

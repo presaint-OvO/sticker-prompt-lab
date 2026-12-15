@@ -8,6 +8,7 @@ import numpy as np
 from PIL import Image
 
 import agent
+import drawing
 import recheck
 import store as s
 
@@ -170,8 +171,8 @@ def verify_edit(base,result,plan,human=False):
 
 def validated(base,result,human):
     new=result['prompt'].strip()
-    if not 35<=len(new.split())<=220:
-        raise ValueError(f'提示词有 {len(new.split())} 词，请精简为 60 到 160 英文词')
+    if not 16<=len(new.split())<=190:
+        raise ValueError(f'可编辑部分有 {len(new.split())} 词，请用 35 到 100 英文词')
     if new.count('{person}')!=base['prompt'].count('{person}'):
         raise ValueError('必须与原版保留相同数量的 {person} 插槽')
     if re.search(r'[{}<>]|p\d{4}|https?://|[\u4e00-\u9fff]',new.replace('{person}',''),re.I):
@@ -183,6 +184,8 @@ def validated(base,result,human):
 
 def edit(message,fields,base,plan,human):
     fields=dict(fields)
+    kind=base['kind']
+    base=dict(base,prompt=drawing.editable(kind,base['prompt']))
     message+="""
 每次都从本次输入的原图或已放行锚点重新生成，看不到前一次的失败图。写一条可以从头画出目标的独立指令。
 禁止假定失败图是输入或要求修补不存在的区域。表情输入仅一张锚点。保持身份与画风，无关部位不改。
@@ -203,12 +206,20 @@ note 用中文简述失效原因、换用的画法和下一轮应观察的部位
 """ + hint
         for name in plan.get('suppress',[]):
             message+=f'\n连续凭空添加{name}。必须从整个英文提示词中删掉该名词及其同义词，连 if 和 no 条件中也不点名。{TRIGGERS[name][2]}。真实存在的细节仍须保留。'
-    message+='\ncurrent_prompt='+json.dumps(base['prompt'],ensure_ascii=False)
+    message+="""
+本轮人审确定的固定段落由系统自动拼接，优先于旧模板、校准和历史证据。禁止覆盖或重复其中的嘴形、表情动作及贴纸边缘要求。
+prompt 只返回 current_prompt 对应的可编辑正文，表情 35 到 85 英文词，锚点 70 到 125 词，保留必要插槽。
+若要求 remove 和 replacement，两段仅从可编辑正文中摘取。不要列举牙齿、舌头、口水或宽嘴等词，否定句也不要。
+""" + json.dumps(dict(fixed=drawing.fixed(kind),current_prompt=base['prompt']),ensure_ascii=False)
     for attempt in range(2):
         result=agent.ask(message,[],agent.obj(**fields))
         try:
             new,criteria,note=validated(base,result,human)
             patch=verify_edit(base,result,plan,human)
+            drawing.check(kind,new)
+            new=drawing.compose(kind,new)
+            if len(new.split())>220:
+                raise ValueError('合并固定画法后过长，请缩短可编辑部分')
             if patch:
                 note='强化改写 · '+note+patch
             return result,(new,criteria,note)

@@ -3,12 +3,13 @@ import contextlib
 import hashlib
 import sqlite3
 import time
+import drawing
+import expression_review as er
 from render import DATA, ROOT, read
 
 T = ROOT / 'templates'
 SPEC = read(T/'expressions.json')
 LABELS = {'neutral':'中性锚点', **{k:a[0] for k,a in SPEC['items'].items()}}
-PILOT = read(T/'pilot.json')
 BASE_RULE = '严格核对发型、肤色、衣领和辨识特征。'
 BUSY = ('queued','drawing','vision','reviewing')
 
@@ -87,13 +88,23 @@ def init():
                      WHERE old.person=j.person AND old.kind=j.kind AND old.id<j.id
                      AND old.state IN ('failed','rejected') AND old.parent IS j.parent)
                      WHERE j.previous IS NULL AND j.v>1""")
-        for kind,(label,detail,rules) in SPEC['items'].items():
-            add_version(c,kind,1,detail+' '+SPEC['common'],rules,'初版表情模板')
         for v,file,note in [(1,'neutral.txt','固定文字 · 外观要素枚举'),(2,'neutral-v2.txt','固定文字 · 去除胡须与发量暗示')]:
             add_version(c,'neutral',v,(T/file).read_text(encoding='utf8').strip(),BASE_RULE,note)
-        add_version(c,'neutral',3,(T/'neutral-v3.txt').read_text(encoding='utf8').strip(),
-                    BASE_RULE+'核对有无凭空胡茬或风格图双髻，避免按风格图替换人物。',
-                    '恢复上游固定外观字段 · 保留原片身份特征并排除道具')
+        if not c.execute("SELECT 1 FROM info WHERE k='drawing' AND val=?",(drawing.VERSION,)).fetchone():
+            for kind in LABELS:
+                last=current(c,kind)
+                v=last['v']+1 if last else 1
+                body=drawing.SPEC['bodies'][kind]
+                drawing.check(kind,body)
+                if kind=='neutral':
+                    rule=last['criteria']+' 中性嘴为短细闭合线，口周简洁干净，核对人物贴纸白边。'
+                else:
+                    rule=er.CUES[kind]
+                add_version(c,kind,v,drawing.compose(kind,body),rule,
+                            '人工统一修订 · 固定小嘴轮廓、保持口周干净、为主体和独立符号补齐贴纸白边。')
+                if kind!='neutral':
+                    c.execute("UPDATE versions SET policy=? WHERE kind=? AND v=?",(er.VERSION,kind,v))
+            put(c,'drawing',drawing.VERSION)
         import recheck
         recheck.upgrade(c)
         recheck.collect(c)
@@ -227,6 +238,16 @@ def grade(c,row,ans):
 
 def put(c,k,value):
     c.execute('INSERT OR REPLACE INTO info VALUES (?,?)',(k,str(value)))
+
+
+def sample_counts(c):
+    # One source person can have many anchor revisions and 15 child targets.
+    start=c.execute("SELECT val FROM info WHERE k='manual_start'").fetchone()
+    first=int(start[0]) if start else 0
+    n,passed=c.execute("""SELECT count(DISTINCT person),
+        count(DISTINCT CASE WHEN active AND state='accepted' THEN person END)
+        FROM jobs WHERE kind='neutral' AND id>?""",(first,)).fetchone()
+    return dict(start=first,inputs=n,approved=passed)
 
 
 def summary(c):

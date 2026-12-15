@@ -19,11 +19,13 @@
 <main class="frame">
 <section id="review">
 <div class="top"><div><span class="kicker">方法 02　/　通用提示词</span><h1>人工验收</h1></div><div id="pipeline"></div></div>
+<div class="intake"><div><strong id="sampleCount">本轮输入图</strong><p>一张输入图算一个样本。锚点经你放行后，才会生成这张图的 15 种表情。</p></div>
+<button class="addPhoto" data-add disabled>＋ 添加 1 张输入图</button></div>
 <a id="brief" href="#live">正在读取进度…</a>
 <a class="rcInvite" id="rcInvite" hidden href="#recheck"></a>
 <div class="tools"><div class="tabs"><button class="on" data-filter="all">全部</button><button data-filter="anchor">锚点</button><button data-filter="expression">表情</button></div>
 <div class="pager"><span id="position"></span><button id="prev" aria-label="上一张" data-icon="left"></button><button id="next" aria-label="下一张" data-icon="right"></button></div></div>
-<div id="empty" hidden><div data-icon="layers"></div><h2>当前队列已清空</h2><p>通过机器评审的对比图会自动出现在这里。</p></div>
+<div id="empty" hidden><div data-icon="layers"></div><h2>当前暂无待验收图片</h2><p>添加后先生成锚点。通过机器评审的对比图会出现在这里。</p></div>
 <div id="work" hidden>
 <article class="comparison">
 <div class="casehead"><div><strong id="sample"></strong><span id="version"></span></div><a id="save" data-icon="download">下载对比图</a></div>
@@ -66,7 +68,7 @@
 <div class="records" id="records"></div>
 </section>
 <section id="trace" hidden></section>
-<section id="stats" hidden><div class="top"><div><span class="kicker">方法 02　/　评审与反馈</span><h1>实验记录</h1></div><div class="actions"><button id="expand">加入 12 个新样本</button><a href="/reviews" data-icon="download">导出人审记录</a></div></div><div id="progress"></div></section>
+<section id="stats" hidden><div class="top"><div><span class="kicker">方法 02　/　评审与反馈</span><h1>实验记录</h1></div><div class="actions"><button class="addPhoto" id="expand" data-add disabled>＋ 添加 1 张输入图</button><a href="/reviews" data-icon="download">导出人审记录</a></div></div><div id="progress"></div></section>
 <section id="library" hidden><div class="top"><div><span class="kicker">方法 02　/　版本管理</span><h1>提示词库</h1></div><a class="action" href="/export" data-icon="download">导出当前实验模板</a></div><div class="library"><div id="kinds"></div><div id="versions"></div></div></section>
 </main>
 <dialog id="dialog"><div class="dhead"><strong id="dt"></strong><button data-icon="cross" aria-label="关闭"></button></div><div id="content"></div></dialog><div id="toast" role="status" hidden></div>

@@ -11,6 +11,7 @@ import unittest
 from unittest.mock import patch
 from PIL import Image
 import agent
+import drawing
 import render
 import server
 import store as s
@@ -201,7 +202,7 @@ class Lab(unittest.TestCase):
         self.assertEqual(set(er.CUES),set(s.LABELS)-{'neutral'})
         i,_=self.fake(code='uncertain')
         with s.db(True) as c:
-            c.execute("""UPDATE versions SET criteria='仅一颗心且与嘴对齐' WHERE kind='kissing'""")
+            c.execute("""UPDATE versions SET criteria='仅一颗心且与嘴对齐',policy='expression-v2' WHERE kind='kissing'""")
             c.execute("""UPDATE rechecks SET kind='kissing',action='pick',applied=1,rule='只许一颗心'
                          WHERE tip=?""",(i,))
             self.assertIsNone(recheck.latest_rule(c,'kissing'))
@@ -281,17 +282,121 @@ class Lab(unittest.TestCase):
             self.assertEqual(call.call_args.kwargs['expected'],hashlib.sha256(call.call_args.args[2].encode()).hexdigest())
 
     def test_fresh_checkout_and_fair_queue(self):
-        worker.seed()
-        worker.seed()
+        s.init()
+        self.assertFalse(worker.draw())
+        self.assertFalse(tune.advance())
         with s.db(True) as c:
-            self.assertEqual(c.execute('SELECT count(*) FROM jobs').fetchone()[0],16)
-            self.assertEqual(s.current(c,'neutral')['v'],4)
-            self.assertEqual(s.current(c,'neutral')['prompt_sha'],s.read(s.T/'revision-v4.json')['prompt_sha'])
+            self.assertEqual(c.execute('SELECT count(*) FROM jobs').fetchone()[0],0)
+            for person in ('p0006','p0007'):
+                s.enqueue(c,person,'neutral','tune')
         s.decide(*self.fake('p0006'),'pass')
         with patch.object(render,'render',return_value={'key':'test','sha':'test'}) as call:
             for _ in range(5):
                 self.assertTrue(worker.draw())
             self.assertEqual([i.args[1] for i in call.call_args_list],['happy','crying','angry','loving','neutral'])
+
+    def test_one_source_per_click_replay_and_manual_gate(self):
+        root=s.DATA/'source'
+        for folder in (root/'.work/selected',root/'.work/inputs',root/'appearances'):
+            folder.mkdir(parents=True)
+        for person,value in [('p0001',1),('p0002',1),('p0003',2)]:
+            src=root/'.work/inputs'/(person+'.png')
+            Image.new('RGB',(16,16),(value,20,50)).save(src)
+            sha=s.digest(src)
+            (root/'.work/selected'/(person+'.json')).write_text(json.dumps(dict(sha256=sha)))
+            (root/'appearances'/(sha+'.json')).write_text(json.dumps(dict(source_sha256=sha,description='a portrait')))
+        with s.db(True) as c:
+            s.put(c,'paused',1)
+        with patch.object(tune,'QA',root),server.ThreadingHTTPServer(('127.0.0.1',0),server.Handler) as http:
+            origin='http://127.0.0.1:'+str(http.server_port)
+            def click(expected):
+                request=Request(origin+'/expand',json.dumps(dict(expected=expected,count=12)).encode(),
+                                headers={'Origin':origin,'Content-Type':'application/json'})
+                with urlopen(request,timeout=4) as r:
+                    return json.load(r)
+            with patch.object(server,'PORT',http.server_port):
+                thread=threading.Thread(target=http.serve_forever,daemon=True)
+                thread.start()
+                try:
+                    self.assertEqual(click(0),dict(added=1,person='p0001'))
+                    with self.assertRaises(HTTPError) as stale:
+                        click(0)
+                    self.assertEqual(stale.exception.code,409)
+                    s.init()
+                    state=server.state()
+                    self.assertEqual(state['info']['paused'],'0')
+                    self.assertEqual(state['counts'],{'queued':1})
+                    self.assertEqual(state['samples']['inputs'],1)
+                    i,h=self.fake()
+                    self.assertFalse(worker.draw())
+                    s.decide(i,h,'pass')
+                    self.assertEqual(server.state()['counts']['queued'],15)
+                    self.assertEqual(server.state()['samples'],dict(start=0,inputs=1,approved=1))
+                    self.assertEqual(click(1),dict(added=1,person='p0003'))
+                    self.assertEqual(click(2)['added'],0)
+                    self.assertEqual(tracking.dashboard()['people'],2)
+                finally:
+                    http.shutdown()
+                    thread.join(2)
+
+    def test_paused_and_archived_work_stays_idle_after_restart(self):
+        i,_=self.fake()
+        j,_=self.fake('p0002',code='uncertain')
+        with s.db(True) as c:
+            c.execute("UPDATE jobs SET active=0")
+            c.execute("UPDATE rechecks SET action='archived'")
+            s.put(c,'manual_start',j)
+            s.put(c,'paused',1)
+        s.init()
+        state=server.state()
+        self.assertFalse(state['queue'] or state['rechecks'])
+        self.assertEqual(state['samples']['inputs'],0)
+        with self.assertRaises(ValueError):
+            server.media(i,'result')
+        with s.db(True) as c:
+            s.enqueue(c,'p0003','neutral','tune')
+            s.enqueue(c,'p0004','neutral','tune')
+            c.execute("UPDATE jobs SET state='vision' WHERE person='p0004'")
+        self.assertFalse(worker.draw())
+        self.assertFalse(worker.review())
+        self.assertFalse(tune.advance())
+
+    def test_no_auto_expansion_at_high_pass_rate(self):
+        self.fake()
+        i,_=self.fake('p0002')
+        with s.db(True) as c:
+            c.execute("UPDATE jobs SET cohort='check' WHERE id=?",(i,))
+        with patch.object(tune,'expand') as expand:
+            self.assertFalse(tune.advance())
+            expand.assert_not_called()
+
+    def test_style_migration_and_fixed_drawing_instructions(self):
+        stamps={}
+        with s.db(True) as c:
+            for k in s.LABELS:
+                row=s.current(c,k)
+                prompt=row['prompt']
+                self.assertEqual(prompt.count(drawing.fixed(k)),1)
+                self.assertIn('narrower than one eye',prompt)
+                self.assertIn('every separate symbol',prompt)
+                self.assertLessEqual(len(prompt.split()),220)
+                stamps[k]=row['v']
+            self.assertIn("viewer's RIGHT only",s.current(c,'kissing')['prompt'])
+            self.assertIn('no trail',s.current(c,'upset')['prompt'])
+            self.assertIn('diagonally upward',s.current(c,'thinking')['prompt'])
+            self.assertIn('No smile',s.current(c,'angry')['prompt'])
+            c.execute("DELETE FROM info WHERE k='drawing'")
+            c.execute("UPDATE versions SET prompt='old ' || prompt")
+        s.init()
+        s.init()
+        with s.db() as c:
+            self.assertEqual({k:s.current(c,k)['v'] for k in s.LABELS},{k:v+1 for k,v in stamps.items()})
+            self.assertEqual(s.sample_counts(c)['inputs'],0)
+        for target,body in [('happy','a broad open grin'),('angry','make a smile'),
+                            ('kissing','hearts on both sides'),('upset','long tear trails'),
+                            ('thinking','eyes forward')]:
+            with self.assertRaises(ValueError):
+                drawing.check(target,body)
 
     def test_four_repairs_then_escalate_without_blocking_others(self):
         with s.db(True) as c:
@@ -386,7 +491,7 @@ class Lab(unittest.TestCase):
 
     def test_repeated_error_requires_replacing_a_real_instruction(self):
         self.fake(code='hair')
-        template=(s.T/'neutral-v4.txt').read_text(encoding='utf8').strip()
+        template=drawing.SPEC['bodies']['neutral']+' Match visible hair color, density, silhouette and hairline.'
         with s.db(True) as c:
             base,signals,_=tune.plan(c,'neutral')
             tune.install(c,base,signals,(template,'检查','发型'))
@@ -519,7 +624,7 @@ class Lab(unittest.TestCase):
         with s.db() as c:
             self.assertIsNone(tune.plan(c,'neutral'))
         with patch.object(agent,'ask',return_value=dict(diagnosis='改查嘴部线条的连续性',rule='嘴角不可中断，但保留自然线条差异',
-              prompt=(s.T/'neutral-v4.txt').read_text(encoding='utf8'),criteria='注意嘴角轮廓线条的完整性',note='恢复线条')) as ask:
+              prompt=drawing.SPEC['bodies']['neutral']+' Trace a continuous lower contour around the chin.',criteria='注意嘴角轮廓线条的完整性',note='恢复线条')) as ask:
             self.assertTrue(calibrate.advance())
             self.assertIn('注意嘴角的破损',ask.call_args.args[0])
         self.assertFalse(server.state()['rechecks'])
@@ -613,7 +718,7 @@ class Lab(unittest.TestCase):
         with s.db() as c:
             last,rows,human=tune.plan(c,'neutral')
             candidate=s.read(s.T/'revision-v4.json')
-            candidate['prompt']=(s.T/'neutral-v4.txt').read_text(encoding='utf8')
+            candidate['prompt']=drawing.SPEC['bodies']['neutral']+' Sample unlit skin from the jaw before highlighting.'
             with patch.object(agent,'ask',return_value=candidate) as call:
                 new,criteria,note=tune.rewrite(last,rows,human)
                 self.assertNotIn('p0001',call.call_args.args[0])
