@@ -1,0 +1,42 @@
+{
+  "phase": "expression",
+  "kind": "happy",
+  "label": "开心",
+  "round": 2,
+  "anchor": "W6E",
+  "status": "trial",
+  "candidates": {
+    "H8": {
+      "label": "小半圆笑口",
+      "prompt": "Give this sticker a beaming happy expression. Close both eyes into matching upward arches above pink lifted cheeks. Center a tiny open laughing mouth below the nose, narrower than one closed eye. A short nearly flat top and a round curved bottom form a compact half circle. Show just a thin continuous white strip of upper teeth along the top edge. Deep warm red inside, with a small flat coral curve below. Simple smooth shapes, clean chin. Float two little golden four-point glints in the open space beside the hair, each with a solid white sticker backing, complete white outline and a faint shadow. Leave a visible gap between hair and glints. Keep exactly the same front-facing chibi, head size, skin tone, hairstyle, age, outfit, accessories, fine linework, white cut edge, subtle shadow and crop. Preserve every foreground contour. Keep both hands outside the frame. Clean white background, free of text."
+    },
+    "H9": {
+      "label": "窄口露齿笑",
+      "prompt": "Change only the expression. Make the mouth a small open smile, about two thirds the width of one eye, centered in the original mouth position. Draw one slim white sliver of upper teeth as a single unbroken shape just under the top outline, a little dark red space and a soft pink lower arc. Keep the lip line thin and plain. Close both eyes into joyful upward arches with softly tapered outer tips. Lift both cheeks with rosy blush and tiny diagonal strokes. Float one small butter-yellow four-point sparkle beside each side of the hair. Give each sparkle its own solid white sticker rim and soft shadow, separated from the portrait. Keep exactly the same front-facing chibi, head size, skin tone, hairstyle, age, outfit, accessories, fine linework, white cut edge, subtle shadow and crop. Preserve every foreground contour. Keep both hands outside the frame. Clean white background, free of text."
+    },
+    "H10": {
+      "label": "原位张口笑",
+      "prompt": "Give this character a delighted little laugh. Close both eyes into matching upward arches above pink lifted cheeks. Keep the smile small. Open the existing mouth vertically just a little, keeping its corners close together. Draw a neat rounded bowl with a short straight top, a tiny smooth band of white upper teeth, dark cherry interior and a simple coral lower fill. Leave clean skin around the mouth. Float a pair of tiny yellow four-point star stickers in clear white space beside the face, one higher than the other. Each has its own white die-cut rim and faint shadow. Keep exactly the same front-facing chibi, head size, skin tone, hairstyle, age, outfit, accessories, fine linework, white cut edge, subtle shadow and crop. Preserve every foreground contour. Keep both hands outside the frame. Clean white background, free of text."
+    },
+    "H11": {
+      "label": "单侧双星",
+      "prompt": "Give this sticker a beaming happy expression. Close both eyes into matching upward arches above pink lifted cheeks. Draw a tiny open smile centered below the nose, just a little narrower than one eye. A short level top, rounded sides and a curved bottom like a small bowl. Only a thin white sliver of upper teeth along the top, one smooth white shape. Dark warm red inside with a flat coral-pink crescent at the base. Leave the chin clean. Add a single small golden four-point glint in the white space beside the hair on the right and one smaller matching glint just below it. Both have soft yellow centers, solid white sticker backing, complete white outlines and faint shadows. Leave all remaining space empty. Keep exactly the same front-facing chibi, head size, skin tone, hairstyle, age, outfit, accessories, fine linework, white cut edge, subtle shadow and crop. Preserve every foreground contour. Keep both hands outside the frame. Clean white background, free of text."
+    },
+    "H12": {
+      "label": "小口弯眼笑",
+      "prompt": "Give this sticker a joyful little laugh. Close both eyes into matching upward arches above pink lifted cheeks. A petite open smile at the center, just inside the gap between the inner eye corners. Keep it compact and rounded, about three quarters the width of one eye. Use one slim smooth white arc of upper teeth, dark cherry below it and a simple coral pink curve at the bottom. Keep the chin clean. Float just one little lemon-yellow four-point sparkle in the white space beside the hair. Give it a solid white sticker backing, complete white outline and a faint shadow. Keep exactly the same front-facing chibi, head size, skin tone, hairstyle, age, outfit, accessories, fine linework, white cut edge, subtle shadow and crop. Preserve every foreground contour. Keep both hands outside the frame. Clean white background, free of text."
+    },
+    "H13": {
+      "label": "轻露上牙",
+      "prompt": "Change only the expression. Make the mouth a small open smile, about two thirds the width of one eye, centered in the original mouth position. Draw one slim white sliver of upper teeth as a single unbroken shape just under the top outline, a little dark red space and a soft pink lower arc. Keep the lip line thin and plain. Close both eyes into matching upward arches above pink lifted cheeks. Add tiny diagonal blush strokes. Float just one little lemon-yellow four-point sparkle in the white space beside the hair. Give it a solid white sticker backing, complete white outline and a faint shadow. Keep exactly the same front-facing chibi, head size, skin tone, hairstyle, age, outfit, accessories, fine linework, white cut edge, subtle shadow and crop. Preserve every foreground contour. Keep both hands outside the frame. Clean white background, free of text."
+    },
+    "H14": {
+      "label": "圆弧双星",
+      "prompt": "Give this sticker a beaming happy expression. Close both eyes into matching upward arches above pink lifted cheeks. The mouth is a tiny open U, delicately rounded, centered under the nose. Keep the opening narrow and a little taller than half its width. Show just a thin continuous white strip of upper teeth along the top edge. Deep warm red inside, with a simple coral curve at the base. Dry clean chin. Float one little pale gold four-point glint in the empty white space on the left and one on the right. Give each glint a solid white sticker backing, complete white outline and a faint shadow. Leave a visible gap between hair and glints. Keep exactly the same front-facing chibi, head size, skin tone, hairstyle, age, outfit, accessories, fine linework, white cut edge, subtle shadow and crop. Preserve every foreground contour. Keep both hands outside the frame. Clean white background, free of text."
+    },
+    "H15": {
+      "label": "小笑口与星光",
+      "prompt": "Give this sticker a beaming happy expression. Close both eyes into matching upward arches above pink lifted cheeks. The mouth is a tiny open U, delicately rounded, centered under the nose. Keep the opening narrow and a little taller than half its width. Show just a thin continuous white strip of upper teeth along the top edge. Deep warm red inside, with a simple coral curve at the base. Dry clean chin. Float just one little lemon-yellow four-point sparkle in the white space beside the hair. Give it a solid white sticker backing, complete white outline and a faint shadow. Keep exactly the same front-facing chibi, head size, skin tone, hairstyle, age, outfit, accessories, fine linework, white cut edge, subtle shadow and crop. Preserve every foreground contour. Keep both hands outside the frame. Clean white background, free of text."
+    }
+  }
+}

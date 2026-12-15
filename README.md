@@ -4,7 +4,7 @@
 
 从输入照片到中性锚点，统一使用 [W6E 最终配置](templates/anchor-final.json)。在同一张裁切后的照片上分别执行 `skin_prefix.request` 和 `appearance.request`，用 `prefix_pattern` 提取第一段开头的完整匹配，按 `join` 连接第二段原文，替换 `neutral_prompt` 中唯一的 `{person}`。不再追加旧模板段落。W7 系列只保留作实验记录。
 
-当前逐个调试表情。首轮是 [开心 H1–H7](templates/expression-trials/01-happy.json)。每个候选的 `prompt` 都是独立的完整指令，使用同一张 W6E 锚点和相同种子比较。人工选出版本后，再在多张锚点上验证该版本，确认后才轮到下一个表情。
+当前逐个调试表情。第一轮 [开心 H1–H7](templates/expression-trials/01-happy.json) 使用同一张 W6E 锚点。第二轮 [开心 H8–H15](templates/expression-trials/02-happy.json) 把 H4 的弯眼和星光与 H5 的开口笑结合，收窄嘴形，上牙仅露一条白弧，目标为一至三颗四角星。H15 待人工选择。每个候选的 `prompt` 都是独立的完整指令，只输入中性锚点。人工选出版本后，再在多张锚点上验证该版本，确认后才轮到下一个表情。
 
 ## 旧版工作台
 
