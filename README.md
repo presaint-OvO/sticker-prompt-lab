@@ -4,7 +4,7 @@
 
 从输入照片到中性锚点，统一使用 [W6E 最终配置](templates/anchor-final.json)。在同一张裁切后的照片上分别执行 `skin_prefix.request` 和 `appearance.request`，用 `prefix_pattern` 提取第一段开头的完整匹配，按 `join` 连接第二段原文，替换 `neutral_prompt` 中唯一的 `{person}`。不再追加旧模板段落。W7 系列只保留作实验记录。
 
-[已确认的表情提示词](templates/expressions-final.json) 包含开心 H16、喜爱 C、困惑 A。输入为一张已选定的中性锚点。H16 从原嘴线向下张开小笑口，保留上唇原有细节、服装印字和图案。可回看 [H1–H7](templates/expression-trials/01-happy.json)、[H8–H15](templates/expression-trials/02-happy.json) 和 [H16 试验记录](templates/expression-trials/03-happy.json)。
+[已确认的表情提示词](templates/expressions-final.json) 包含开心 H16、喜爱 C、困惑 A、疲惫 C。输入为一张已选定的中性锚点。H16 从原嘴线向下张开小笑口，保留上唇原有细节、服装印字和图案。可回看 [H1–H7](templates/expression-trials/01-happy.json)、[H8–H15](templates/expression-trials/02-happy.json) 和 [H16 试验记录](templates/expression-trials/03-happy.json)。
 
 ### 表情试验与人工选图
 
