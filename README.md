@@ -4,11 +4,13 @@
 
 从输入照片到中性锚点，统一使用 [W6E 最终配置](templates/anchor-final.json)。在同一张裁切后的照片上分别执行 `skin_prefix.request` 和 `appearance.request`，用 `prefix_pattern` 提取第一段开头的完整匹配，按 `join` 连接第二段原文，替换 `neutral_prompt` 中唯一的 `{person}`。不再追加旧模板段落。W7 系列只保留作实验记录。
 
-「开心」已人工确认，使用 [H16 完整提示词](templates/expressions-final.json)。输入为一张已选定的中性锚点。H16 从原嘴线向下张开小笑口，保留上唇原有细节、服装印字和图案。可回看 [H1–H7](templates/expression-trials/01-happy.json)、[H8–H15](templates/expression-trials/02-happy.json) 和 [H16 试验记录](templates/expression-trials/03-happy.json)。
+[已确认的表情提示词](templates/expressions-final.json) 包含开心 H16、喜爱 C、困惑 A。输入为一张已选定的中性锚点。H16 从原嘴线向下张开小笑口，保留上唇原有细节、服装印字和图案。可回看 [H1–H7](templates/expression-trials/01-happy.json)、[H8–H15](templates/expression-trials/02-happy.json) 和 [H16 试验记录](templates/expression-trials/03-happy.json)。
 
-### 其余十四组待人工选图
+### 表情试验与人工选图
 
-[本轮候选](templates/expression-trials/05-series) 以六组样图和 E10 评审要求为参考。每个文件中的 `candidates.<版本>.prompt` 是可直接输入的完整英文提示词。所有版本都在相同的三张 W6E 锚点上使用相同的种子 822444379945758，输出 768 × 768。每版对三人使用相同文本，未按人补充描述。样图仅用于提取表情特征。原管线中的 `upset` 按本轮样图表示「烦躁」。
+先按用户对各表情的具体反馈调整，再以六组已验收样图为主要依据，评审规则用于补充。样图与规则冲突时优先采用样图，差异较大时请用户选择方向。
+
+[首轮候选](templates/expression-trials/05-series) 保留完整的版本历史。每个文件中的 `candidates.<版本>.prompt` 是可直接输入的完整英文提示词。所有版本都在相同的三张 W6E 锚点上使用相同的种子 822444379945758，输出 768 × 768。每版对三人使用相同文本，未按人补充描述。样图仅用于提取表情特征。原管线中的 `upset` 按本轮样图表示「烦躁」。
 
 A 和 B 是两种初始画法。C 收紧可编辑区域，保护肩部轮廓，并调整表情和符号。生气、飞吻、烦躁、思考和害怕还保留 D。思考 E 将气泡单独描述为空心圆。候选按试验顺序排列，最新一版也可能有偏差。人物图片、对照图和生成记录仅保存在本地。
 
