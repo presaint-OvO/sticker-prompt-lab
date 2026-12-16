@@ -1,0 +1,21 @@
+{
+  "phase": "expression",
+  "kind": "crying",
+  "label": "哭泣",
+  "anchor": "W6E",
+  "status": "trial",
+  "features": "内眉抬高，双眼睁开并保留瞳孔和虹膜原色，小嘴两角下垂，每眼一道蓝色主泪流沿脸颊下落，戴眼镜时亮蓝泪水从下框下方露出。",
+  "difference_AB": "A 用等宽直落、末端圆润的泪柱，B 让泪水先积在微抬的下眼睑，再沿脸颊弧线流下，末端逐渐鼓圆。",
+  "candidates": {
+    "A": {
+      "prompt": "Raise the inner ends of both brows and let the outer ends droop. Keep both eyes open with their original iris and pupil colors. Draw a small closed mouth as a smooth arch with both corners turned down in sorrow. From each lower eyelid, draw one straight blue stream of tears down the cheek, evenly wide with a rounded end. Keep the cheeks free of stray drops. Behind eyewear, let the bright blue emerge only below the lower rims. Lock the entire area between the nose and the mouth: trace the original upper lip edge, copying every existing shape, color and fine hair stroke above and beside it exactly. Keep all bare areas bare. Retain the original chin details, dry and intact. Preserve the original iris color and all existing foreground outlines, colors and translucent tints, edge to edge. Keep the white cut edge and soft shadow continuous around the sticker. Keep exactly the same front-facing chibi, head size, skin tone, hairstyle, age, outfit, accessories, fine linework, white cut edge, subtle shadow and crop. Preserve every foreground contour. Keep both hands outside the frame. Copy the entire outfit unchanged, including every printed letter, word and graphic on the fabric in its exact position. Leave plain clothing plain. Keep the background pure white."
+    },
+    "B": {
+      "prompt": "Give the face a heartbroken look. Draw the inner brows up and slightly together. Keep both eyes open, preserving iris and pupil colors. Lift the lower lids gently as tears well along their edges. Let one blue trail follow the curve of each cheek, widening into a single heavy rounded tip with no detached drops. Where glasses cover the eyes, reveal bright blue only below the frames. Pinch the mouth into a short, soft frown with distinctly lowered corners. Lock the entire area between the nose and the mouth: trace the original upper lip edge, copying every existing shape, color and fine hair stroke above and beside it exactly. Keep all bare areas bare. Retain the original chin details, dry and intact. Preserve the original iris color and all existing foreground outlines, colors and translucent tints, edge to edge. Keep the white cut edge and soft shadow continuous around the sticker. Keep exactly the same front-facing chibi, head size, skin tone, hairstyle, age, outfit, accessories, fine linework, white cut edge, subtle shadow and crop. Preserve every foreground contour. Keep both hands outside the frame. Copy the entire outfit unchanged, including every printed letter, word and graphic on the fabric in its exact position. Leave plain clothing plain. Keep the background pure white."
+    },
+    "C": {
+      "prompt": "Make a local expression edit only. Trace the original sticker silhouette exactly from the cropped shoulders down to its continuous white bottom border. Change only the eyes, eyebrows, cheeks and tiny mouth, plus the specified marks in the white margin. Raise both inner brows into a sad tent, outer tips drooping. Keep both original pupils clearly visible above wet lower eyelids. A single clean sky-blue tear ribbon rolls down each cheek following its curve, ending in a rounded tip level with the mouth. All original foreground outlines cross in front of the tears, continuous and untouched. Give the tiny closed mouth a gently downturned arc. Lock the entire area between the nose and the mouth: trace the original upper lip edge, copying every existing shape, color and fine hair stroke above and beside it exactly. Keep all bare areas bare. Keep the same original sticker, face shape, iris color, skin tone, hair, age, head size, pose, accessories, fine lines and crop. Copy the entire outfit and every printed letter, word and graphic in place. Preserve all original foreground contours and translucent colors edge to edge. The chin stays dry. Keep the white background.",
+      "change": "保留 B 的弧形泪流，删去眼镜名词，借用原前景轮廓处理遮挡。"
+    }
+  }
+}
