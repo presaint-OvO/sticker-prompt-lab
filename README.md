@@ -1,5 +1,7 @@
 # 贴纸实验室 · 方法 2
 
+本仓库负责手工调试表情包 Prompt，向生图管线提供经用户确认的中性锚点和表情提示词。接手工作的 Agent 请先读[交接文档](AGENTS.md)，了解定版文件、试图方法和发布范围。
+
 ## 当前定版与人工选图
 
 从输入照片到中性锚点，统一使用 [W6E 最终配置](templates/anchor-final.json)。在同一张裁切后的照片上分别执行 `skin_prefix.request` 和 `appearance.request`，用 `prefix_pattern` 提取第一段开头的完整匹配，按 `join` 连接第二段原文，替换 `neutral_prompt` 中唯一的 `{person}`。不再追加旧模板段落。W7 系列只保留作实验记录。
